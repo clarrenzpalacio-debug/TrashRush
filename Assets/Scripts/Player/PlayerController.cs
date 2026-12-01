@@ -62,6 +62,11 @@ namespace TrashRush.Player
 
         private void Update()
         {
+            if (Core.GameManager.Instance != null && Core.GameManager.Instance.CurrentState != Core.GameState.Playing)
+            {
+                return;
+            }
+
             if (mainCamera == null)
             {
                 mainCamera = Camera.main;

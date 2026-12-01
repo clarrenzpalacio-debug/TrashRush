@@ -211,12 +211,13 @@ namespace TrashRush.Editor
             UnityEngine.Object.DestroyImmediate(frontPlaque.GetComponent<Collider>());
 
             // Front Label Quad (512x256 aspect ratio: 0.68m wide x 0.34m high)
+            // Unity Quad faces -Z by default, so rotate 180 deg around Y to face outward (+Z)
             GameObject frontQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             frontQuad.name = "FrontLabel";
             frontQuad.transform.SetParent(root.transform, false);
             frontQuad.transform.localPosition = new Vector3(0f, 0.75f, 0.468f);
             frontQuad.transform.localScale = new Vector3(0.68f, 0.34f, 1f);
-            frontQuad.transform.localRotation = Quaternion.identity;
+            frontQuad.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             if (labelMat != null) frontQuad.GetComponent<MeshRenderer>().sharedMaterial = labelMat;
             UnityEngine.Object.DestroyImmediate(frontQuad.GetComponent<Collider>());
 
@@ -229,12 +230,13 @@ namespace TrashRush.Editor
             if (plaqueMat != null) backPlaque.GetComponent<MeshRenderer>().sharedMaterial = plaqueMat;
             UnityEngine.Object.DestroyImmediate(backPlaque.GetComponent<Collider>());
 
+            // Unity Quad faces -Z by default, so identity faces outward (-Z) on the back
             GameObject backQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             backQuad.name = "BackLabel";
             backQuad.transform.SetParent(root.transform, false);
             backQuad.transform.localPosition = new Vector3(0f, 0.75f, -0.468f);
             backQuad.transform.localScale = new Vector3(0.68f, 0.34f, 1f);
-            backQuad.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            backQuad.transform.localRotation = Quaternion.identity;
             if (labelMat != null) backQuad.GetComponent<MeshRenderer>().sharedMaterial = labelMat;
             UnityEngine.Object.DestroyImmediate(backQuad.GetComponent<Collider>());
 

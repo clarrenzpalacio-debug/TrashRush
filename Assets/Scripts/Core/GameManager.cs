@@ -2,6 +2,9 @@ using System;
 using UnityEngine;
 using TrashRush.Core;
 using TrashRush.Trash;
+using TrashRush.Objectives;
+using TrashRush.Economy;
+using TrashRush.Upgrade;
 
 namespace TrashRush.Core
 {
@@ -36,6 +39,21 @@ namespace TrashRush.Core
             }
             Instance = this;
             timeRemaining = gameTime;
+
+            if (ObjectiveManager.Instance == null && FindObjectOfType<ObjectiveManager>() == null)
+            {
+                gameObject.AddComponent<ObjectiveManager>();
+            }
+
+            if (CoinManager.Instance == null && FindObjectOfType<CoinManager>() == null)
+            {
+                gameObject.AddComponent<CoinManager>();
+            }
+
+            if (FindObjectOfType<BagUpgradeManager>() == null)
+            {
+                gameObject.AddComponent<BagUpgradeManager>();
+            }
         }
 
         private void Start()
@@ -43,7 +61,27 @@ namespace TrashRush.Core
             // Count total initial trash
             TrashItem[] allTrash = FindObjectsOfType<TrashItem>();
             totalTrashCount = allTrash.Length;
+
+            if (ObjectiveManager.Instance != null)
+            {
+                ObjectiveManager.Instance.OnMissionCompleted += HandleMissionCompleted;
+            }
+
             SetState(GameState.Playing);
+        }
+
+        private void OnDestroy()
+        {
+            if (ObjectiveManager.Instance != null)
+            {
+                ObjectiveManager.Instance.OnMissionCompleted -= HandleMissionCompleted;
+            }
+        }
+
+        private void HandleMissionCompleted()
+        {
+            if (currentState != GameState.Playing) return;
+            GameOver(true);
         }
 
         private void Update()
@@ -79,10 +117,14 @@ namespace TrashRush.Core
         {
             if (currentState != GameState.Playing) return;
 
-            sortedTrashCount++;
             if (isCorrect)
             {
+                sortedTrashCount++;
                 currentScore += 10;
+                if (CoinManager.Instance != null)
+                {
+                    CoinManager.Instance.RegisterRecycleReward(item);
+                }
             }
             else
             {
@@ -90,11 +132,6 @@ namespace TrashRush.Core
             }
 
             OnScoreChanged?.Invoke(currentScore);
-
-            if (sortedTrashCount >= totalTrashCount)
-            {
-                GameOver(true);
-            }
         }
 
         public void PauseGame()
@@ -111,7 +148,12 @@ namespace TrashRush.Core
 
         public void GameOver(bool victory)
         {
+            if (currentState == GameState.Won || currentState == GameState.Lost) return;
+
             Time.timeScale = 0f;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
             SetState(victory ? GameState.Won : GameState.Lost);
             if (Audio.AudioManager.Instance != null)
             {
@@ -123,6 +165,19 @@ namespace TrashRush.Core
         {
             Time.timeScale = 1f;
             UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+        }
+
+        public void ReturnToMainMenu()
+        {
+            if (Application.CanStreamedLevelBeLoaded("MainMenu"))
+            {
+                Time.timeScale = 1f;
+                UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+            }
+            else
+            {
+                Debug.LogWarning("[GameManager] Main Menu scene does not exist in Build Settings yet.");
+            }
         }
     }
 }

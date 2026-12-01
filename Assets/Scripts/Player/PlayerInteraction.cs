@@ -91,6 +91,11 @@ namespace TrashRush.Player
 
         private void Update()
         {
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing)
+            {
+                return;
+            }
+
             DetectInteractables();
 
             if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space))
@@ -240,10 +245,14 @@ namespace TrashRush.Player
             }
             else
             {
-                // No matching items — wrong bin! Apply penalty for each item? No: show warning only.
-                // The player has items but none match this bin category.
+                // No matching items — wrong bin! Apply -5 penalty once per interaction and keep items in bag.
+                if (GameManager.Instance != null)
+                {
+                    GameManager.Instance.ProcessRecycle(false, null, binCat);
+                }
+
                 ShowFeedback(
-                    $"WRONG BIN! You have no {binCat} items. Check your bag contents!",
+                    $"WRONG BIN! -5 Points. You have no {binCat} items. Check your bag contents!",
                     2.5f);
 
                 if (AudioManager.Instance != null)
