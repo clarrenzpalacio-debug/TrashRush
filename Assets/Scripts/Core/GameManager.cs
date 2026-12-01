@@ -5,6 +5,8 @@ using TrashRush.Trash;
 using TrashRush.Objectives;
 using TrashRush.Economy;
 using TrashRush.Upgrade;
+using TrashRush.Shop;
+using TrashRush.Maps;
 
 namespace TrashRush.Core
 {
@@ -53,6 +55,16 @@ namespace TrashRush.Core
             if (FindObjectOfType<BagUpgradeManager>() == null)
             {
                 gameObject.AddComponent<BagUpgradeManager>();
+            }
+
+            if (ShopManager.Instance == null && FindObjectOfType<ShopManager>() == null)
+            {
+                gameObject.AddComponent<ShopManager>();
+            }
+
+            if (MapProgressionManager.Instance == null && FindObjectOfType<MapProgressionManager>() == null)
+            {
+                gameObject.AddComponent<MapProgressionManager>();
             }
         }
 

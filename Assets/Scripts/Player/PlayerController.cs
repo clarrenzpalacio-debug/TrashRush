@@ -50,6 +50,12 @@ namespace TrashRush.Player
             {
                 playerStamina = gameObject.AddComponent<PlayerStamina>();
             }
+
+            // Attach or find the PlayerCosmetics component
+            if (GetComponent<PlayerCosmetics>() == null)
+            {
+                gameObject.AddComponent<PlayerCosmetics>();
+            }
         }
 
         private void Start()

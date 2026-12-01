@@ -2,10 +2,13 @@ using UnityEngine;
 using UnityEngine.UI;
 using TrashRush.Core;
 using TrashRush.Player;
+using System.Collections.Generic;
 using TrashRush.Inventory;
 using TrashRush.Objectives;
 using TrashRush.Economy;
 using TrashRush.Upgrade;
+using TrashRush.Shop;
+using TrashRush.Maps;
 
 namespace TrashRush.UI
 {
@@ -33,6 +36,18 @@ namespace TrashRush.UI
         [Header("Bag Upgrade")]
         [SerializeField] private Button upgradeButton;
         [SerializeField] private BagUpgradeUI bagUpgradeUI;
+
+        [Header("Shop")]
+        [SerializeField] private Button shopButton;
+        [SerializeField] private ShopUI shopUI;
+
+        [Header("Character Selection")]
+        [SerializeField] private Button characterSelectButton;
+        [SerializeField] private CharacterSelectionUI characterSelectionUI;
+
+        [Header("Map Selection")]
+        [SerializeField] private Button mapsButton;
+        [SerializeField] private MapSelectionUI mapSelectionUI;
 
         [Header("Screens")]
         [SerializeField] private GameObject pausePanel;
@@ -191,6 +206,18 @@ namespace TrashRush.UI
             // Ensure BagUpgradePanel and UpgradeButton exist and are wired
             EnsureBagUpgradePanel();
             EnsureUpgradeButton();
+
+            // Ensure ShopPanel and ShopButton exist and are wired
+            EnsureShopPanel();
+            EnsureShopButton();
+
+            // Ensure CharacterSelectionPanel and CharacterSelectButton exist and are wired
+            EnsureCharacterSelectionPanel();
+            EnsureCharacterSelectButton();
+
+            // Ensure MapSelectionPanel and MapsButton exist and are wired
+            EnsureMapSelectionPanel();
+            EnsureMapsButton();
         }
 
         private Image CreateStaminaBarUI()
@@ -442,6 +469,9 @@ namespace TrashRush.UI
                 if (won)
                 {
                     if (bagUpgradeUI != null) bagUpgradeUI.Close();
+                    if (shopUI != null) shopUI.Close();
+                    if (characterSelectionUI != null) characterSelectionUI.Close();
+                    if (mapSelectionUI != null) mapSelectionUI.Close();
                     victoryPanel.transform.SetAsLastSibling();
                     if (victoryScoreText != null) victoryScoreText.text = $"Final Score: {score}";
                     if (victoryCollectedText != null) victoryCollectedText.text = $"Trash Collected: {collected}/{collectTarget}";
@@ -456,6 +486,9 @@ namespace TrashRush.UI
                 if (lost)
                 {
                     if (bagUpgradeUI != null) bagUpgradeUI.Close();
+                    if (shopUI != null) shopUI.Close();
+                    if (characterSelectionUI != null) characterSelectionUI.Close();
+                    if (mapSelectionUI != null) mapSelectionUI.Close();
                     gameOverPanel.transform.SetAsLastSibling();
                     if (gameOverScoreText != null) gameOverScoreText.text = $"Final Score: {score}";
                     if (gameOverProgressText != null) gameOverProgressText.text = $"Mission Progress: Collected {collected}/{collectTarget} | Recycled {recycled}/{recycleTarget}";
@@ -728,10 +761,517 @@ namespace TrashRush.UI
 
         private void OnUpgradeButtonClicked()
         {
-            if (bagUpgradeUI != null)
+            if (shopUI != null) shopUI.Close();
+            if (characterSelectionUI != null) characterSelectionUI.Close();
+            if (mapSelectionUI != null) mapSelectionUI.Close();
+            if (bagUpgradeUI != null) bagUpgradeUI.Toggle();
+        }
+
+        private void EnsureShopPanel()
+        {
+            if (ShopManager.Instance == null && FindObjectOfType<ShopManager>() == null)
             {
-                bagUpgradeUI.Toggle();
+                if (GameManager.Instance != null)
+                    GameManager.Instance.gameObject.AddComponent<ShopManager>();
+                else
+                    gameObject.AddComponent<ShopManager>();
             }
+
+            if (shopUI == null)
+            {
+                GameObject existingPanel = GameObject.Find("ShopPanel");
+                if (existingPanel != null)
+                {
+                    shopUI = existingPanel.GetComponent<ShopUI>();
+                }
+            }
+
+            if (shopUI != null)
+            {
+                shopUI.Close();
+                return;
+            }
+
+            GameObject panelObj = new GameObject("ShopPanel");
+            panelObj.transform.SetParent(transform, false);
+            RectTransform panelRt = panelObj.AddComponent<RectTransform>();
+            panelRt.anchorMin = new Vector2(0.5f, 0.5f);
+            panelRt.anchorMax = new Vector2(0.5f, 0.5f);
+            panelRt.pivot = new Vector2(0.5f, 0.5f);
+            panelRt.anchoredPosition = Vector2.zero;
+            panelRt.sizeDelta = new Vector2(640f, 520f);
+
+            Image panelBg = panelObj.AddComponent<Image>();
+            panelBg.color = new Color(0.10f, 0.12f, 0.16f, 0.96f);
+
+            CreatePanelText(panelObj.transform, "TitleText", "SHOP", 32, new Color(0.30f, 0.85f, 0.95f), new Vector2(0f, 220f));
+            Text coinsTxt = CreatePanelText(panelObj.transform, "ShopCoinsText", "COINS: 0", 22, new Color(1f, 0.84f, 0.20f), new Vector2(0f, 182f));
+            Text msgTxt = CreatePanelText(panelObj.transform, "ShopMessageText", string.Empty, 18, new Color(1f, 0.85f, 0.35f), new Vector2(0f, -172f));
+
+            Button closeBtn = CreateSimpleButton(panelObj.transform, "ShopCloseButton", "CLOSE", new Vector2(0f, -218f), new Vector2(160f, 44f), new Color(0.45f, 0.45f, 0.50f), 20);
+
+            shopUI = panelObj.AddComponent<ShopUI>();
+            shopUI.BindUI(coinsTxt, msgTxt, closeBtn);
+
+            IReadOnlyList<ShopItemData> items = ShopCatalog.GetAllItems();
+            float startY = 115f;
+            float rowSpacing = 74f;
+            for (int i = 0; i < items.Count; i++)
+            {
+                ShopItemData item = items[i];
+                float y = startY - i * rowSpacing;
+
+                GameObject cardObj = new GameObject($"Card_{item.Id}");
+                cardObj.transform.SetParent(panelObj.transform, false);
+                RectTransform cardRt = cardObj.AddComponent<RectTransform>();
+                cardRt.anchorMin = new Vector2(0.5f, 0.5f);
+                cardRt.anchorMax = new Vector2(0.5f, 0.5f);
+                cardRt.pivot = new Vector2(0.5f, 0.5f);
+                cardRt.anchoredPosition = new Vector2(0f, y);
+                cardRt.sizeDelta = new Vector2(580f, 62f);
+
+                Image cardBg = cardObj.AddComponent<Image>();
+                cardBg.color = new Color(0.16f, 0.19f, 0.25f, 0.95f);
+
+                // Color preview swatch
+                GameObject swatchObj = new GameObject("ColorSwatch");
+                swatchObj.transform.SetParent(cardObj.transform, false);
+                RectTransform swatchRt = swatchObj.AddComponent<RectTransform>();
+                swatchRt.anchorMin = new Vector2(0f, 0.5f);
+                swatchRt.anchorMax = new Vector2(0f, 0.5f);
+                swatchRt.pivot = new Vector2(0f, 0.5f);
+                swatchRt.anchoredPosition = new Vector2(14f, 0f);
+                swatchRt.sizeDelta = new Vector2(36f, 36f);
+                Image swatchImg = swatchObj.AddComponent<Image>();
+                swatchImg.color = item.PreviewColor;
+
+                // Skin name
+                Text nameTxt = CreatePanelText(cardObj.transform, "NameText", item.DisplayName, 20, Color.white, new Vector2(-105f, 0f));
+                nameTxt.alignment = TextAnchor.MiddleLeft;
+                nameTxt.rectTransform.sizeDelta = new Vector2(220f, 40f);
+
+                // Price / status label
+                Text priceTxt = CreatePanelText(cardObj.transform, "PriceText", item.Price <= 0 ? "Free" : $"{item.Price} coins", 18, new Color(0.85f, 0.88f, 0.92f), new Vector2(65f, 0f));
+                priceTxt.alignment = TextAnchor.MiddleCenter;
+                priceTxt.rectTransform.sizeDelta = new Vector2(120f, 40f);
+
+                // Action button (BUY / EQUIP / EQUIPPED)
+                Button actionBtn = CreateSimpleButton(cardObj.transform, "ActionButton", "BUY", new Vector2(205f, 0f), new Vector2(130f, 40f), new Color(0.20f, 0.68f, 0.32f), 18);
+                Image actionImg = actionBtn.GetComponent<Image>();
+                Text actionTxt = actionBtn.GetComponentInChildren<Text>();
+
+                shopUI.RegisterCard(item.Id, actionBtn, actionImg, actionTxt, priceTxt);
+            }
+
+            shopUI.RefreshAll();
+            panelObj.SetActive(false);
+        }
+
+        private void EnsureShopButton()
+        {
+            if (shopButton == null)
+            {
+                GameObject existingBtn = GameObject.Find("ShopButton");
+                if (existingBtn != null)
+                {
+                    shopButton = existingBtn.GetComponent<Button>();
+                }
+            }
+
+            if (shopButton == null)
+            {
+                GameObject btnObj = new GameObject("ShopButton");
+                btnObj.transform.SetParent(transform, false);
+
+                RectTransform rt = btnObj.AddComponent<RectTransform>();
+                rt.anchorMin = new Vector2(1f, 0f);
+                rt.anchorMax = new Vector2(1f, 0f);
+                rt.pivot = new Vector2(1f, 0f);
+                rt.anchoredPosition = new Vector2(-235f, 40f);
+                rt.sizeDelta = new Vector2(140f, 52f);
+
+                Image img = btnObj.AddComponent<Image>();
+                img.color = new Color(0.85f, 0.55f, 0.16f, 0.95f);
+
+                shopButton = btnObj.AddComponent<Button>();
+                shopButton.targetGraphic = img;
+
+                GameObject lblObj = new GameObject("Text");
+                lblObj.transform.SetParent(btnObj.transform, false);
+                Text txt = lblObj.AddComponent<Text>();
+                txt.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+                txt.fontSize = 20;
+                txt.fontStyle = FontStyle.Bold;
+                txt.color = Color.white;
+                txt.alignment = TextAnchor.MiddleCenter;
+                txt.text = "SHOP";
+
+                RectTransform lblRt = txt.rectTransform;
+                lblRt.anchorMin = Vector2.zero;
+                lblRt.anchorMax = Vector2.one;
+                lblRt.sizeDelta = Vector2.zero;
+            }
+
+            shopButton.gameObject.SetActive(true);
+            shopButton.onClick.RemoveListener(OnShopButtonClicked);
+            shopButton.onClick.AddListener(OnShopButtonClicked);
+
+            if (pausePanel != null && shopButton.transform.GetSiblingIndex() < pausePanel.transform.GetSiblingIndex())
+            {
+                shopButton.transform.SetSiblingIndex(pausePanel.transform.GetSiblingIndex() + 1);
+            }
+            if (shopUI != null && shopUI.transform.GetSiblingIndex() < shopButton.transform.GetSiblingIndex())
+            {
+                shopUI.transform.SetAsLastSibling();
+            }
+        }
+
+        private void OnShopButtonClicked()
+        {
+            if (bagUpgradeUI != null) bagUpgradeUI.Close();
+            if (characterSelectionUI != null) characterSelectionUI.Close();
+            if (mapSelectionUI != null) mapSelectionUI.Close();
+            if (shopUI != null) shopUI.Toggle();
+        }
+
+        private void EnsureCharacterSelectionPanel()
+        {
+            if (characterSelectionUI == null)
+            {
+                GameObject existingPanel = GameObject.Find("CharacterSelectionPanel");
+                if (existingPanel != null)
+                {
+                    characterSelectionUI = existingPanel.GetComponent<CharacterSelectionUI>();
+                }
+            }
+
+            if (characterSelectionUI != null)
+            {
+                characterSelectionUI.Close();
+                return;
+            }
+
+            GameObject panelObj = new GameObject("CharacterSelectionPanel");
+            panelObj.transform.SetParent(transform, false);
+            RectTransform panelRt = panelObj.AddComponent<RectTransform>();
+            panelRt.anchorMin = new Vector2(0.5f, 0.5f);
+            panelRt.anchorMax = new Vector2(0.5f, 0.5f);
+            panelRt.pivot = new Vector2(0.5f, 0.5f);
+            panelRt.anchoredPosition = Vector2.zero;
+            panelRt.sizeDelta = new Vector2(640f, 540f);
+
+            Image panelBg = panelObj.AddComponent<Image>();
+            panelBg.color = new Color(0.10f, 0.12f, 0.16f, 0.96f);
+
+            CreatePanelText(panelObj.transform, "TitleText", "CHARACTERS", 30, new Color(0.30f, 0.85f, 0.95f), new Vector2(0f, 232f));
+
+            // Preview header
+            GameObject previewSwatchObj = new GameObject("PreviewSwatch");
+            previewSwatchObj.transform.SetParent(panelObj.transform, false);
+            RectTransform psRt = previewSwatchObj.AddComponent<RectTransform>();
+            psRt.anchorMin = new Vector2(0.5f, 0.5f);
+            psRt.anchorMax = new Vector2(0.5f, 0.5f);
+            psRt.pivot = new Vector2(0.5f, 0.5f);
+            psRt.anchoredPosition = new Vector2(-210f, 178f);
+            psRt.sizeDelta = new Vector2(44f, 44f);
+            Image previewSwatch = previewSwatchObj.AddComponent<Image>();
+
+            Text previewName = CreatePanelText(panelObj.transform, "PreviewNameText", "Equipped: Classic Eco", 20, Color.white, new Vector2(30f, 190f));
+            previewName.alignment = TextAnchor.MiddleLeft;
+            previewName.rectTransform.sizeDelta = new Vector2(400f, 30f);
+
+            Text previewDesc = CreatePanelText(panelObj.transform, "PreviewDescText", string.Empty, 16, new Color(0.78f, 0.82f, 0.88f), new Vector2(30f, 164f));
+            previewDesc.alignment = TextAnchor.MiddleLeft;
+            previewDesc.rectTransform.sizeDelta = new Vector2(400f, 26f);
+
+            Text msgTxt = CreatePanelText(panelObj.transform, "CharacterMessageText", string.Empty, 18, new Color(1f, 0.85f, 0.35f), new Vector2(0f, -182f));
+            Button closeBtn = CreateSimpleButton(panelObj.transform, "CharacterCloseButton", "CLOSE", new Vector2(0f, -228f), new Vector2(160f, 44f), new Color(0.45f, 0.45f, 0.50f), 20);
+
+            characterSelectionUI = panelObj.AddComponent<CharacterSelectionUI>();
+            characterSelectionUI.BindUI(previewSwatch, previewName, previewDesc, msgTxt, closeBtn);
+
+            IReadOnlyList<ShopItemData> items = ShopCatalog.GetAllItems();
+            float startY = 100f;
+            float rowSpacing = 70f;
+            for (int i = 0; i < items.Count; i++)
+            {
+                ShopItemData item = items[i];
+                float y = startY - i * rowSpacing;
+
+                GameObject cardObj = new GameObject($"CharCard_{item.Id}");
+                cardObj.transform.SetParent(panelObj.transform, false);
+                RectTransform cardRt = cardObj.AddComponent<RectTransform>();
+                cardRt.anchorMin = new Vector2(0.5f, 0.5f);
+                cardRt.anchorMax = new Vector2(0.5f, 0.5f);
+                cardRt.pivot = new Vector2(0.5f, 0.5f);
+                cardRt.anchoredPosition = new Vector2(0f, y);
+                cardRt.sizeDelta = new Vector2(580f, 58f);
+
+                Image cardBg = cardObj.AddComponent<Image>();
+                cardBg.color = new Color(0.16f, 0.19f, 0.25f, 0.95f);
+
+                GameObject swatchObj = new GameObject("ColorSwatch");
+                swatchObj.transform.SetParent(cardObj.transform, false);
+                RectTransform swatchRt = swatchObj.AddComponent<RectTransform>();
+                swatchRt.anchorMin = new Vector2(0f, 0.5f);
+                swatchRt.anchorMax = new Vector2(0f, 0.5f);
+                swatchRt.pivot = new Vector2(0f, 0.5f);
+                swatchRt.anchoredPosition = new Vector2(14f, 0f);
+                swatchRt.sizeDelta = new Vector2(34f, 34f);
+                Image swatchImg = swatchObj.AddComponent<Image>();
+                swatchImg.color = item.PreviewColor;
+
+                Text nameTxt = CreatePanelText(cardObj.transform, "NameText", item.DisplayName, 20, Color.white, new Vector2(-115f, 0f));
+                nameTxt.alignment = TextAnchor.MiddleLeft;
+                nameTxt.rectTransform.sizeDelta = new Vector2(200f, 38f);
+
+                Text statusTxt = CreatePanelText(cardObj.transform, "StatusText", "Unlocked", 16, new Color(0.85f, 0.88f, 0.92f), new Vector2(55f, 0f));
+                statusTxt.alignment = TextAnchor.MiddleCenter;
+                statusTxt.rectTransform.sizeDelta = new Vector2(150f, 38f);
+
+                Button actionBtn = CreateSimpleButton(cardObj.transform, "SelectButton", "SELECT", new Vector2(205f, 0f), new Vector2(130f, 38f), new Color(0.16f, 0.56f, 0.78f), 18);
+                Image actionImg = actionBtn.GetComponent<Image>();
+                Text actionTxt = actionBtn.GetComponentInChildren<Text>();
+
+                characterSelectionUI.RegisterCard(item.Id, actionBtn, actionImg, actionTxt, statusTxt);
+            }
+
+            characterSelectionUI.RefreshAll();
+            panelObj.SetActive(false);
+        }
+
+        private void EnsureCharacterSelectButton()
+        {
+            if (characterSelectButton == null)
+            {
+                GameObject existingBtn = GameObject.Find("CharacterSelectButton");
+                if (existingBtn != null)
+                {
+                    characterSelectButton = existingBtn.GetComponent<Button>();
+                }
+            }
+
+            if (characterSelectButton == null)
+            {
+                GameObject btnObj = new GameObject("CharacterSelectButton");
+                btnObj.transform.SetParent(transform, false);
+
+                RectTransform rt = btnObj.AddComponent<RectTransform>();
+                rt.anchorMin = new Vector2(1f, 0f);
+                rt.anchorMax = new Vector2(1f, 0f);
+                rt.pivot = new Vector2(1f, 0f);
+                rt.anchoredPosition = new Vector2(-390f, 40f);
+                rt.sizeDelta = new Vector2(170f, 52f);
+
+                Image img = btnObj.AddComponent<Image>();
+                img.color = new Color(0.35f, 0.48f, 0.78f, 0.95f);
+
+                characterSelectButton = btnObj.AddComponent<Button>();
+                characterSelectButton.targetGraphic = img;
+
+                GameObject lblObj = new GameObject("Text");
+                lblObj.transform.SetParent(btnObj.transform, false);
+                Text txt = lblObj.AddComponent<Text>();
+                txt.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+                txt.fontSize = 20;
+                txt.fontStyle = FontStyle.Bold;
+                txt.color = Color.white;
+                txt.alignment = TextAnchor.MiddleCenter;
+                txt.text = "CHARACTERS";
+
+                RectTransform lblRt = txt.rectTransform;
+                lblRt.anchorMin = Vector2.zero;
+                lblRt.anchorMax = Vector2.one;
+                lblRt.sizeDelta = Vector2.zero;
+            }
+
+            characterSelectButton.gameObject.SetActive(true);
+            characterSelectButton.onClick.RemoveListener(OnCharacterSelectButtonClicked);
+            characterSelectButton.onClick.AddListener(OnCharacterSelectButtonClicked);
+
+            if (pausePanel != null && characterSelectButton.transform.GetSiblingIndex() < pausePanel.transform.GetSiblingIndex())
+            {
+                characterSelectButton.transform.SetSiblingIndex(pausePanel.transform.GetSiblingIndex() + 1);
+            }
+            if (characterSelectionUI != null && characterSelectionUI.transform.GetSiblingIndex() < characterSelectButton.transform.GetSiblingIndex())
+            {
+                characterSelectionUI.transform.SetAsLastSibling();
+            }
+        }
+
+        private void OnCharacterSelectButtonClicked()
+        {
+            if (bagUpgradeUI != null) bagUpgradeUI.Close();
+            if (shopUI != null) shopUI.Close();
+            if (mapSelectionUI != null) mapSelectionUI.Close();
+            if (characterSelectionUI != null) characterSelectionUI.Toggle();
+        }
+
+        private void EnsureMapSelectionPanel()
+        {
+            if (MapProgressionManager.Instance == null && FindObjectOfType<MapProgressionManager>() == null)
+            {
+                if (GameManager.Instance != null)
+                    GameManager.Instance.gameObject.AddComponent<MapProgressionManager>();
+                else
+                    gameObject.AddComponent<MapProgressionManager>();
+            }
+
+            if (mapSelectionUI == null)
+            {
+                GameObject existingPanel = GameObject.Find("MapSelectionPanel");
+                if (existingPanel != null)
+                {
+                    mapSelectionUI = existingPanel.GetComponent<MapSelectionUI>();
+                }
+            }
+
+            if (mapSelectionUI != null)
+            {
+                mapSelectionUI.Close();
+                return;
+            }
+
+            GameObject panelObj = new GameObject("MapSelectionPanel");
+            panelObj.transform.SetParent(transform, false);
+            RectTransform panelRt = panelObj.AddComponent<RectTransform>();
+            panelRt.anchorMin = new Vector2(0.5f, 0.5f);
+            panelRt.anchorMax = new Vector2(0.5f, 0.5f);
+            panelRt.pivot = new Vector2(0.5f, 0.5f);
+            panelRt.anchoredPosition = Vector2.zero;
+            panelRt.sizeDelta = new Vector2(640f, 400f);
+
+            Image panelBg = panelObj.AddComponent<Image>();
+            panelBg.color = new Color(0.10f, 0.12f, 0.16f, 0.96f);
+
+            CreatePanelText(panelObj.transform, "TitleText", "MAPS", 32, new Color(0.30f, 0.85f, 0.95f), new Vector2(0f, 160f));
+            Text msgTxt = CreatePanelText(panelObj.transform, "MapMessageText", string.Empty, 18, new Color(1f, 0.85f, 0.35f), new Vector2(0f, -100f));
+
+            Button playBtn = CreateSimpleButton(panelObj.transform, "MapPlayButton", "PLAY", new Vector2(-95f, -150f), new Vector2(160f, 44f), new Color(0.20f, 0.68f, 0.32f), 20);
+            Button backBtn = CreateSimpleButton(panelObj.transform, "MapBackButton", "BACK", new Vector2(95f, -150f), new Vector2(160f, 44f), new Color(0.45f, 0.45f, 0.50f), 20);
+
+            mapSelectionUI = panelObj.AddComponent<MapSelectionUI>();
+            mapSelectionUI.BindUI(msgTxt, playBtn, backBtn);
+
+            IReadOnlyList<MapData> maps = MapCatalog.GetAllMaps();
+            float startY = 75f;
+            float rowSpacing = 82f;
+            for (int i = 0; i < maps.Count; i++)
+            {
+                MapData map = maps[i];
+                float y = startY - i * rowSpacing;
+
+                GameObject cardObj = new GameObject($"MapCard_{map.Id}");
+                cardObj.transform.SetParent(panelObj.transform, false);
+                RectTransform cardRt = cardObj.AddComponent<RectTransform>();
+                cardRt.anchorMin = new Vector2(0.5f, 0.5f);
+                cardRt.anchorMax = new Vector2(0.5f, 0.5f);
+                cardRt.pivot = new Vector2(0.5f, 0.5f);
+                cardRt.anchoredPosition = new Vector2(0f, y);
+                cardRt.sizeDelta = new Vector2(580f, 68f);
+
+                Image cardBg = cardObj.AddComponent<Image>();
+                cardBg.color = new Color(0.16f, 0.19f, 0.25f, 0.95f);
+
+                GameObject swatchObj = new GameObject("PreviewSwatch");
+                swatchObj.transform.SetParent(cardObj.transform, false);
+                RectTransform swatchRt = swatchObj.AddComponent<RectTransform>();
+                swatchRt.anchorMin = new Vector2(0f, 0.5f);
+                swatchRt.anchorMax = new Vector2(0f, 0.5f);
+                swatchRt.pivot = new Vector2(0f, 0.5f);
+                swatchRt.anchoredPosition = new Vector2(14f, 0f);
+                swatchRt.sizeDelta = new Vector2(40f, 40f);
+                Image swatchImg = swatchObj.AddComponent<Image>();
+                swatchImg.color = map.PreviewColor;
+
+                Text nameTxt = CreatePanelText(cardObj.transform, "NameText", map.DisplayName, 19, Color.white, new Vector2(-80f, 10f));
+                nameTxt.alignment = TextAnchor.MiddleLeft;
+                nameTxt.rectTransform.sizeDelta = new Vector2(280f, 28f);
+
+                Text descTxt = CreatePanelText(cardObj.transform, "DescText", map.Description, 14, new Color(0.76f, 0.80f, 0.86f), new Vector2(-80f, -14f));
+                descTxt.alignment = TextAnchor.MiddleLeft;
+                descTxt.rectTransform.sizeDelta = new Vector2(280f, 24f);
+
+                Text statusTxt = CreatePanelText(cardObj.transform, "StatusText", "Unlocked", 16, new Color(0.85f, 0.88f, 0.92f), new Vector2(100f, 0f));
+                statusTxt.alignment = TextAnchor.MiddleCenter;
+                statusTxt.rectTransform.sizeDelta = new Vector2(100f, 38f);
+
+                Button actionBtn = CreateSimpleButton(cardObj.transform, "SelectButton", "SELECT", new Vector2(215f, 0f), new Vector2(115f, 40f), new Color(0.16f, 0.56f, 0.78f), 18);
+                Image actionImg = actionBtn.GetComponent<Image>();
+                Text actionTxt = actionBtn.GetComponentInChildren<Text>();
+
+                mapSelectionUI.RegisterCard(map.Id, actionBtn, actionImg, actionTxt, statusTxt);
+            }
+
+            mapSelectionUI.RefreshAll();
+            panelObj.SetActive(false);
+        }
+
+        private void EnsureMapsButton()
+        {
+            if (mapsButton == null)
+            {
+                GameObject existingBtn = GameObject.Find("MapsButton");
+                if (existingBtn != null)
+                {
+                    mapsButton = existingBtn.GetComponent<Button>();
+                }
+            }
+
+            if (mapsButton == null)
+            {
+                GameObject btnObj = new GameObject("MapsButton");
+                btnObj.transform.SetParent(transform, false);
+
+                RectTransform rt = btnObj.AddComponent<RectTransform>();
+                rt.anchorMin = new Vector2(1f, 0f);
+                rt.anchorMax = new Vector2(1f, 0f);
+                rt.pivot = new Vector2(1f, 0f);
+                rt.anchoredPosition = new Vector2(-575f, 40f);
+                rt.sizeDelta = new Vector2(120f, 52f);
+
+                Image img = btnObj.AddComponent<Image>();
+                img.color = new Color(0.22f, 0.62f, 0.42f, 0.95f);
+
+                mapsButton = btnObj.AddComponent<Button>();
+                mapsButton.targetGraphic = img;
+
+                GameObject lblObj = new GameObject("Text");
+                lblObj.transform.SetParent(btnObj.transform, false);
+                Text txt = lblObj.AddComponent<Text>();
+                txt.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+                txt.fontSize = 20;
+                txt.fontStyle = FontStyle.Bold;
+                txt.color = Color.white;
+                txt.alignment = TextAnchor.MiddleCenter;
+                txt.text = "MAPS";
+
+                RectTransform lblRt = txt.rectTransform;
+                lblRt.anchorMin = Vector2.zero;
+                lblRt.anchorMax = Vector2.one;
+                lblRt.sizeDelta = Vector2.zero;
+            }
+
+            mapsButton.gameObject.SetActive(true);
+            mapsButton.onClick.RemoveListener(OnMapsButtonClicked);
+            mapsButton.onClick.AddListener(OnMapsButtonClicked);
+
+            if (pausePanel != null && mapsButton.transform.GetSiblingIndex() < pausePanel.transform.GetSiblingIndex())
+            {
+                mapsButton.transform.SetSiblingIndex(pausePanel.transform.GetSiblingIndex() + 1);
+            }
+            if (mapSelectionUI != null && mapSelectionUI.transform.GetSiblingIndex() < mapsButton.transform.GetSiblingIndex())
+            {
+                mapSelectionUI.transform.SetAsLastSibling();
+            }
+        }
+
+        private void OnMapsButtonClicked()
+        {
+            if (bagUpgradeUI != null) bagUpgradeUI.Close();
+            if (shopUI != null) shopUI.Close();
+            if (characterSelectionUI != null) characterSelectionUI.Close();
+            if (mapSelectionUI != null) mapSelectionUI.Toggle();
         }
 
         public void OnResumeClicked()
