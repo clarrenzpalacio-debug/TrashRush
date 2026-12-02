@@ -12,6 +12,8 @@ namespace TrashRush.UI
     public class PauseMenuUI : MonoBehaviour
     {
         private GameObject root;
+        private GameObject pauseCard;
+        private GameObject settingsCard;
         private GameManager gm;
         private bool pendingCheck;
 
@@ -49,6 +51,7 @@ namespace TrashRush.UI
                 pendingCheck = false;
                 if (gm.CurrentState == GameState.Paused && !SubPanelOpen())
                 {
+                    ShowPauseCard();
                     root.SetActive(true);
                 }
             }
@@ -92,6 +95,18 @@ namespace TrashRush.UI
             if (gm != null) gm.ResumeGame();
         }
 
+        private void OnSettings()
+        {
+            pauseCard.SetActive(false);
+            settingsCard.SetActive(true);
+        }
+
+        private void ShowPauseCard()
+        {
+            settingsCard.SetActive(false);
+            pauseCard.SetActive(true);
+        }
+
         private void OnRestart()
         {
             if (gm != null) gm.RestartGame();
@@ -124,9 +139,10 @@ namespace TrashRush.UI
             Image dim = UITheme.MakeImage("Dim", root.transform, UITheme.DimColor, null);
             UITheme.Stretch(dim.rectTransform);
 
-            // Card
-            Image card = UITheme.MakeImage("Card", root.transform, UITheme.CardColor, UITheme.Rounded(28));
-            UITheme.Center(card.rectTransform, Vector2.zero, new Vector2(620f, 640f));
+            // ── Pause card ──────────────────────────────────────────────
+            Image card = UITheme.MakeImage("PauseCard", root.transform, UITheme.CardColor, UITheme.Rounded(28));
+            pauseCard = card.gameObject;
+            UITheme.Center(card.rectTransform, Vector2.zero, new Vector2(620f, 740f));
             UITheme.AddShadow(card, new Color(0f, 0f, 0f, 0.6f), new Vector2(0f, -8f));
             Outline border = card.gameObject.AddComponent<Outline>();
             border.effectColor = new Color(UITheme.PauseYellow.r, UITheme.PauseYellow.g, UITheme.PauseYellow.b, 0.9f);
@@ -134,20 +150,40 @@ namespace TrashRush.UI
             UIPanelFX.Attach(card.gameObject, false);
 
             Text title = UITheme.MakeText(card.transform, "Title", "PAUSED", 72, UITheme.PauseYellow, FontStyle.Bold);
-            UITheme.Center(title.rectTransform, new Vector2(0f, 245f), new Vector2(560f, 100f));
+            UITheme.Center(title.rectTransform, new Vector2(0f, 290f), new Vector2(560f, 100f));
 
             Text sub = UITheme.MakeText(card.transform, "Subtitle", "Take a breather, then get back to cleaning!", 24,
                 new Color(0.85f, 0.88f, 0.92f), FontStyle.Normal);
-            UITheme.Center(sub.rectTransform, new Vector2(0f, 175f), new Vector2(560f, 40f));
+            UITheme.Center(sub.rectTransform, new Vector2(0f, 220f), new Vector2(560f, 40f));
 
-            Vector2 size = new Vector2(420f, 84f);
-            UITheme.MakeButton(card.transform, "ResumeButton", "RESUME", UITheme.GreenButton, new Vector2(0f, 70f), size, 36, OnResume);
-            UITheme.MakeButton(card.transform, "RestartButton", "RESTART", UITheme.BlueButton, new Vector2(0f, -40f), size, 36, OnRestart);
-            UITheme.MakeButton(card.transform, "MainMenuButton", "MAIN MENU", UITheme.GrayButton, new Vector2(0f, -150f), size, 36, OnMainMenu);
+            Vector2 size = new Vector2(420f, 80f);
+            UITheme.MakeButton(card.transform, "ResumeButton", "RESUME", UITheme.GreenButton, new Vector2(0f, 110f), size, 36, OnResume);
+            UITheme.MakeButton(card.transform, "SettingsButton", "SETTINGS", UITheme.BlueButton, new Vector2(0f, 10f), size, 36, OnSettings);
+            UITheme.MakeButton(card.transform, "RestartButton", "RESTART", UITheme.BlueButton, new Vector2(0f, -90f), size, 36, OnRestart);
+            UITheme.MakeButton(card.transform, "MainMenuButton", "MAIN MENU", UITheme.GrayButton, new Vector2(0f, -190f), size, 36, OnMainMenu);
 
             Text hint = UITheme.MakeText(card.transform, "Hint", "Press ESC to resume", 22,
                 new Color(0.65f, 0.70f, 0.78f), FontStyle.Italic);
-            UITheme.Center(hint.rectTransform, new Vector2(0f, -250f), new Vector2(560f, 40f));
+            UITheme.Center(hint.rectTransform, new Vector2(0f, -295f), new Vector2(560f, 40f));
+
+            // ── Settings card ───────────────────────────────────────────
+            Image sCard = UITheme.MakeImage("SettingsCard", root.transform, UITheme.CardColor, UITheme.Rounded(28));
+            settingsCard = sCard.gameObject;
+            UITheme.Center(sCard.rectTransform, Vector2.zero, new Vector2(720f, 760f));
+            UITheme.AddShadow(sCard, new Color(0f, 0f, 0f, 0.6f), new Vector2(0f, -8f));
+            Outline sBorder = sCard.gameObject.AddComponent<Outline>();
+            sBorder.effectColor = new Color(0.30f, 0.85f, 0.95f, 0.9f);
+            sBorder.effectDistance = new Vector2(3f, -3f);
+            UIPanelFX.Attach(sCard.gameObject, false);
+
+            Text sTitle = UITheme.MakeText(sCard.transform, "Title", "SETTINGS", 56, new Color(0.30f, 0.85f, 0.95f), FontStyle.Bold);
+            UITheme.Center(sTitle.rectTransform, new Vector2(0f, 325f), new Vector2(560f, 80f));
+
+            SettingsPanelBuilder.Build(sCard.transform);
+
+            UITheme.MakeButton(sCard.transform, "BackButton", "BACK", UITheme.GrayButton, new Vector2(0f, -320f), new Vector2(300f, 64f), 30, ShowPauseCard);
+
+            settingsCard.SetActive(false);
         }
     }
 }

@@ -83,7 +83,11 @@ namespace TrashRush.UI
                 if (menu != null)
                 {
                     Canvas menuCanvas = menu.GetComponent<Canvas>();
-                    if (menuCanvas != null) StyleCanvasContents(menuCanvas);
+                    if (menuCanvas != null)
+                    {
+                        EnsureMenuSettings(menuCanvas);
+                        StyleCanvasContents(menuCanvas);
+                    }
                 }
             }
 
@@ -258,6 +262,28 @@ namespace TrashRush.UI
         private static void Shift(Text t, float dx)
         {
             t.rectTransform.anchoredPosition += new Vector2(dx, 0f);
+        }
+
+        // ── Main menu: replace the "Settings coming soon" placeholder ───
+        private void EnsureMenuSettings(Canvas menuCanvas)
+        {
+            Transform panel = menuCanvas.transform.Find("SettingsPanel");
+            if (panel == null || panel.Find(SettingsPanelBuilder.ContainerName) != null) return;
+
+            RectTransform panelRt = panel as RectTransform;
+            if (panelRt != null) panelRt.sizeDelta = new Vector2(700f, 700f);
+
+            Transform message = panel.Find("SettingsMessage");
+            if (message != null) message.gameObject.SetActive(false);
+
+            RectTransform title = panel.Find("SettingsTitle") as RectTransform;
+            if (title != null) title.anchoredPosition = new Vector2(0f, 300f);
+
+            RectTransform back = panel.Find("SettingsBackButton") as RectTransform;
+            if (back != null) back.anchoredPosition = new Vector2(0f, -305f);
+
+            SettingsPanelBuilder.Build(panel);
+            UIPanelFX.Attach(panel.gameObject, false);
         }
 
         // ── Generic restyle: texts, buttons, panels ─────────────────────
