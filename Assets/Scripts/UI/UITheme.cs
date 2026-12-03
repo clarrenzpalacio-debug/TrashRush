@@ -41,6 +41,7 @@ namespace TrashRush.UI
         private static Sprite binSilhouette;
         private static Sprite bottleSilhouette;
         private static Sprite canSilhouette;
+        private static Sprite vignetteSprite;
         private static readonly System.Collections.Generic.Dictionary<int, Sprite> hillsCache =
             new System.Collections.Generic.Dictionary<int, Sprite>();
 
@@ -110,6 +111,22 @@ namespace TrashRush.UI
         {
             if (softSprite == null) softSprite = Build(64, 0, SoftPixel);
             return softSprite;
+        }
+
+        /// <summary>Soft dark edges (white, tinted and faded by the Image).</summary>
+        public static Sprite VignetteSprite()
+        {
+            if (vignetteSprite == null)
+            {
+                vignetteSprite = Build(256, 0, delegate (float x, float y)
+                {
+                    float dx = (x - 128f) / 128f;
+                    float dy = (y - 128f) / 128f;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy) / 1.414f; // 0 in the middle, 1 in the corners
+                    return new Color(1f, 1f, 1f, Mathf.SmoothStep(0.45f, 1f, r) * 0.5f);
+                });
+            }
+            return vignetteSprite;
         }
 
         // ── Main menu background sprites ────────────────────────────────
