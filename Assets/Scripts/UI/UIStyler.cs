@@ -60,6 +60,7 @@ namespace TrashRush.UI
         private static readonly Color GameOverAccent = new Color(0.95f, 0.30f, 0.30f, 1f);
 
         private readonly HashSet<int> styled = new HashSet<int>();
+        private readonly HashSet<int> quitHooked = new HashSet<int>();
 
         private Canvas canvas;
         private bool hudBuilt;
@@ -86,6 +87,7 @@ namespace TrashRush.UI
                     if (menuCanvas != null)
                     {
                         EnsureMenuSettings(menuCanvas);
+                        EnsureMenuLook(menuCanvas);
                         StyleCanvasContents(menuCanvas);
                     }
                 }
@@ -262,6 +264,35 @@ namespace TrashRush.UI
         private static void Shift(Text t, float dx)
         {
             t.rectTransform.anchoredPosition += new Vector2(dx, 0f);
+        }
+
+        // ── Main menu: animated background + "Are you sure?" on Quit ────
+        private void EnsureMenuLook(Canvas menuCanvas)
+        {
+            MenuBackdrop.Ensure();
+
+            Transform mainPanel = menuCanvas.transform.Find("MainMenuPanel");
+            if (mainPanel == null) return;
+
+            // The menu panel was almost solid dark blue and hid everything behind it.
+            Image bg = mainPanel.GetComponent<Image>();
+            if (bg != null && bg.color.a > 0.3f) bg.color = new Color(0.04f, 0.08f, 0.12f, 0.12f);
+
+            // Put a confirmation in front of the Quit button.
+            Transform quit = mainPanel.Find("QuitButton");
+            if (quit == null) return;
+
+            Button quitButton = quit.GetComponent<Button>();
+            if (quitButton != null && quitHooked.Add(quitButton.GetInstanceID()))
+            {
+                quitButton.onClick.RemoveAllListeners();
+                quitButton.onClick.AddListener(delegate
+                {
+                    UITheme.PlayClick();
+                    ConfirmDialogUI.Show("QUIT GAME?", "Are you sure you want to quit Trash Rush 3D?",
+                        "YES, QUIT", "CANCEL", ConfirmDialogUI.QuitApplication);
+                });
+            }
         }
 
         // ── Main menu: replace the "Settings coming soon" placeholder ───

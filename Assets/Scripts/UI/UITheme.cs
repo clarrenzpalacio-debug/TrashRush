@@ -36,6 +36,13 @@ namespace TrashRush.UI
         private static Sprite arrowSprite;
         private static Sprite ringSprite;
         private static Sprite softSprite;
+        private static Sprite gradientSprite;
+        private static Sprite cloudSprite;
+        private static Sprite binSilhouette;
+        private static Sprite bottleSilhouette;
+        private static Sprite canSilhouette;
+        private static readonly System.Collections.Generic.Dictionary<int, Sprite> hillsCache =
+            new System.Collections.Generic.Dictionary<int, Sprite>();
 
         public static Font DefaultFont
         {
@@ -103,6 +110,112 @@ namespace TrashRush.UI
         {
             if (softSprite == null) softSprite = Build(64, 0, SoftPixel);
             return softSprite;
+        }
+
+        // ── Main menu background sprites ────────────────────────────────
+        /// <summary>Sky gradient: light near the bottom, deeper blue at the top.</summary>
+        public static Sprite GradientSprite()
+        {
+            if (gradientSprite == null)
+            {
+                gradientSprite = Build(256, 0, delegate (float x, float y)
+                {
+                    float t = y / 256f;
+                    Color horizon = new Color(0.80f, 0.93f, 0.95f, 1f);
+                    Color mid = new Color(0.45f, 0.74f, 0.92f, 1f);
+                    Color top = new Color(0.14f, 0.42f, 0.76f, 1f);
+                    return t < 0.45f ? Color.Lerp(horizon, mid, t / 0.45f) : Color.Lerp(mid, top, (t - 0.45f) / 0.55f);
+                });
+            }
+            return gradientSprite;
+        }
+
+        /// <summary>A fluffy cloud made of overlapping circles (white).</summary>
+        public static Sprite CloudSprite()
+        {
+            if (cloudSprite == null)
+            {
+                cloudSprite = Build(128, 0, delegate (float x, float y)
+                {
+                    float best = 0f;
+                    best = Mathf.Max(best, CircleAlpha(x, y, 34f, 58f, 20f));
+                    best = Mathf.Max(best, CircleAlpha(x, y, 56f, 68f, 26f));
+                    best = Mathf.Max(best, CircleAlpha(x, y, 82f, 60f, 22f));
+                    best = Mathf.Max(best, CircleAlpha(x, y, 98f, 54f, 15f));
+                    best = Mathf.Max(best, CircleAlpha(x, y, 20f, 52f, 13f));
+                    if (y < 46f) best *= Mathf.Clamp01((y - 40f) / 6f); // flat bottom
+                    return new Color(1f, 1f, 1f, best);
+                });
+            }
+            return cloudSprite;
+        }
+
+        private static float CircleAlpha(float x, float y, float cx, float cy, float r)
+        {
+            return Mathf.Clamp01(0.5f - (Dist(x, y, cx, cy) - r));
+        }
+
+        /// <summary>Rolling hills silhouette (white). Different seeds give different shapes.</summary>
+        public static Sprite HillsSprite(float seed)
+        {
+            int key = Mathf.RoundToInt(seed * 1000f);
+            Sprite s;
+            if (hillsCache.TryGetValue(key, out s) && s != null) return s;
+
+            s = Build(256, 0, delegate (float x, float y)
+            {
+                float u = x / 256f;
+                float h = 0.5f + 0.16f * Mathf.Sin(6.2832f * (u * 1.3f + seed))
+                               + 0.09f * Mathf.Sin(6.2832f * (u * 2.9f + seed * 2.3f));
+                float a = Mathf.Clamp01((h - y / 256f) * 256f + 0.5f);
+                return new Color(1f, 1f, 1f, a);
+            });
+            hillsCache[key] = s;
+            return s;
+        }
+
+        /// <summary>White silhouettes of a bin, a bottle and a can (tinted by the Image color).</summary>
+        public static Sprite BinSilhouette()
+        {
+            if (binSilhouette == null)
+            {
+                binSilhouette = Build(64, 0, delegate (float x, float y)
+                {
+                    Color c = TrashPixel(x, y);
+                    return new Color(1f, 1f, 1f, c.a);
+                });
+            }
+            return binSilhouette;
+        }
+
+        public static Sprite BottleSilhouette()
+        {
+            if (bottleSilhouette == null)
+            {
+                bottleSilhouette = Build(64, 0, delegate (float x, float y)
+                {
+                    bool body = x >= 20f && x <= 44f && y >= 6f && y <= 38f;
+                    bool shoulder = y > 38f && y <= 46f && Mathf.Abs(x - 32f) <= Mathf.Lerp(12f, 4f, (y - 38f) / 8f);
+                    bool neck = x >= 28f && x <= 36f && y > 46f && y <= 54f;
+                    bool cap = x >= 27f && x <= 37f && y > 54f && y <= 58f;
+                    return new Color(1f, 1f, 1f, (body || shoulder || neck || cap) ? 1f : 0f);
+                });
+            }
+            return bottleSilhouette;
+        }
+
+        public static Sprite CanSilhouette()
+        {
+            if (canSilhouette == null)
+            {
+                canSilhouette = Build(64, 0, delegate (float x, float y)
+                {
+                    bool body = x >= 19f && x <= 45f && y >= 8f && y <= 52f;
+                    bool stripe = y >= 34f && y <= 38f;
+                    return new Color(1f, 1f, 1f, (body && !stripe) ? 1f : 0f);
+                });
+            }
+            return canSilhouette;
         }
 
         private static bool InArrow(float x, float y)

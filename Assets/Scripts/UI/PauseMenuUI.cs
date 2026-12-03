@@ -109,12 +109,20 @@ namespace TrashRush.UI
 
         private void OnRestart()
         {
-            if (gm != null) gm.RestartGame();
+            ConfirmDialogUI.Show("RESTART LEVEL?", "Your progress in this run will be lost.",
+                "YES, RESTART", "CANCEL", delegate
+                {
+                    if (gm != null) gm.RestartGame();
+                });
         }
 
         private void OnMainMenu()
         {
-            if (gm != null) gm.ReturnToMainMenu();
+            ConfirmDialogUI.Show("BACK TO MAIN MENU?", "Your progress in this run will be lost.",
+                "YES, LEAVE", "CANCEL", delegate
+                {
+                    if (gm != null) gm.ReturnToMainMenu();
+                });
         }
 
         // ── UI construction ─────────────────────────────────────────────
