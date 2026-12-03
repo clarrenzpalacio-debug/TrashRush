@@ -33,6 +33,9 @@ namespace TrashRush.UI
         private static Sprite coinSprite;
         private static Sprite clockSprite;
         private static Sprite trashSprite;
+        private static Sprite arrowSprite;
+        private static Sprite ringSprite;
+        private static Sprite softSprite;
 
         public static Font DefaultFont
         {
@@ -78,6 +81,56 @@ namespace TrashRush.UI
         {
             if (trashSprite == null) trashSprite = Build(64, 0, TrashPixel);
             return trashSprite;
+        }
+
+        // ── World effect sprites (trash markers and particles) ──────────
+        /// <summary>Gold arrow pointing down, with a dark outline.</summary>
+        public static Sprite MarkerArrowSprite()
+        {
+            if (arrowSprite == null) arrowSprite = Build(64, 0, ArrowPixel);
+            return arrowSprite;
+        }
+
+        /// <summary>Thin soft ring (white, tinted by the renderer).</summary>
+        public static Sprite RingSprite()
+        {
+            if (ringSprite == null) ringSprite = Build(64, 0, RingPixel);
+            return ringSprite;
+        }
+
+        /// <summary>Soft round dot used as the particle texture.</summary>
+        public static Sprite SoftCircleSprite()
+        {
+            if (softSprite == null) softSprite = Build(64, 0, SoftPixel);
+            return softSprite;
+        }
+
+        private static bool InArrow(float x, float y)
+        {
+            // head: triangle with the tip at the bottom; shaft: rectangle on top
+            if (y >= 10f && y <= 36f) return Mathf.Abs(x - 32f) <= (y - 10f) / 26f * 18f;
+            if (y > 36f && y <= 56f) return Mathf.Abs(x - 32f) <= 6f;
+            return false;
+        }
+
+        private static Color ArrowPixel(float x, float y)
+        {
+            if (InArrow(x, y)) return new Color(1f, 0.85f, 0.2f, 1f);
+            // outline: the same shape, scaled up 20% around the middle
+            if (InArrow((x - 32f) / 1.2f + 32f, (y - 32f) / 1.2f + 32f)) return new Color(0.1f, 0.1f, 0.1f, 0.9f);
+            return Clear;
+        }
+
+        private static Color RingPixel(float x, float y)
+        {
+            float t = Mathf.Abs(Dist(x, y, 32f, 32f) - 25f);
+            return new Color(1f, 1f, 1f, Mathf.Clamp01(3.5f - t));
+        }
+
+        private static Color SoftPixel(float x, float y)
+        {
+            float a = Mathf.Clamp01(1f - Dist(x, y, 32f, 32f) / 31f);
+            return new Color(1f, 1f, 1f, a * a);
         }
 
         private static Color CoinPixel(float x, float y)
