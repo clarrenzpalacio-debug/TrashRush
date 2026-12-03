@@ -42,6 +42,7 @@ namespace TrashRush.UI
         private static Sprite bottleSilhouette;
         private static Sprite canSilhouette;
         private static Sprite vignetteSprite;
+        private static Sprite starSprite;
         private static readonly System.Collections.Generic.Dictionary<int, Sprite> hillsCache =
             new System.Collections.Generic.Dictionary<int, Sprite>();
 
@@ -111,6 +112,40 @@ namespace TrashRush.UI
         {
             if (softSprite == null) softSprite = Build(64, 0, SoftPixel);
             return softSprite;
+        }
+
+        /// <summary>Five-point star (white, tinted by the Image).</summary>
+        public static Sprite StarSprite()
+        {
+            if (starSprite == null)
+            {
+                starSprite = Build(128, 0, delegate (float x, float y)
+                {
+                    float dx = x - 64f;
+                    float dy = y - 64f;
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (dist < 0.001f) return Color.white;
+
+                    // Star with outer radius 60 and inner radius 24, one tip pointing up.
+                    float angle = Mathf.Atan2(dy, dx) - Mathf.PI * 0.5f;
+                    float sector = Mathf.PI * 2f / 5f;
+                    float s2 = Mathf.Repeat(angle, sector);
+                    if (s2 > sector * 0.5f) s2 = sector - s2; // mirror: 0 = a tip, half sector = a valley
+
+                    const float outer = 60f;
+                    const float inner = 24f;
+                    float half = sector * 0.5f;
+                    float vx = inner * Mathf.Cos(half);
+                    float vy = inner * Mathf.Sin(half);
+                    float ddx = vx - outer;
+                    float ddy = vy;
+                    float cross = Mathf.Cos(s2) * ddy - Mathf.Sin(s2) * ddx;
+                    float edge = (outer * ddy) / Mathf.Max(0.0001f, cross);
+
+                    return new Color(1f, 1f, 1f, Mathf.Clamp01(0.5f + (edge - dist)));
+                });
+            }
+            return starSprite;
         }
 
         /// <summary>Soft dark edges (white, tinted and faded by the Image).</summary>
