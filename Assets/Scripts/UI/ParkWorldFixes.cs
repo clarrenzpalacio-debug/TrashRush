@@ -49,7 +49,6 @@ namespace TrashRush.UI
 
         private static void DisableDomeColliders()
         {
-            int count = 0;
             CapsuleCollider[] capsules = Object.FindObjectsOfType<CapsuleCollider>();
             for (int i = 0; i < capsules.Length; i++)
             {
@@ -64,14 +63,9 @@ namespace TrashRush.UI
                 if (radius > 0.75f && height < radius * 2f - 0.01f)
                 {
                     c.enabled = false;
-                    count++;
                 }
             }
 
-            if (count > 0)
-            {
-                Debug.Log("[ParkWorldFixes] Disabled " + count + " dome-shaped collider(s) (plaza / pond).");
-            }
         }
 
         private static void BuildBoundary()
