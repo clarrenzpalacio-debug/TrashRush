@@ -77,6 +77,8 @@ namespace TrashRush.Player
         private void LateUpdate()
         {
             if (target == null) return;
+            if (Core.GameManager.Instance != null && Core.GameManager.Instance.CurrentState != Core.GameState.Playing)
+                return;
 
             HandleInput();
             HandleCollisionAndPositioning();
@@ -101,8 +103,9 @@ namespace TrashRush.Player
 
             if (isLooking)
             {
-                float mouseX = Input.GetAxis("Mouse X") * mouseSensitivityX;
-                float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivityY * (invertY ? 1f : -1f);
+                float sensMultiplier = Core.SettingsManager.MouseSensitivity;
+                float mouseX = Input.GetAxis("Mouse X") * mouseSensitivityX * sensMultiplier;
+                float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivityY * sensMultiplier * (invertY ? 1f : -1f);
 
                 currentYaw += mouseX;
                 currentPitch -= mouseY;

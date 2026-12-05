@@ -112,6 +112,11 @@ namespace TrashRush.Core
 
             if (Input.GetKeyDown(KeyCode.Escape))
             {
+                if (UI.UIManager.Instance != null && UI.UIManager.Instance.HasActiveModalPanel())
+                {
+                    return;
+                }
+
                 if (currentState == GameState.Playing)
                     PauseGame();
                 else if (currentState == GameState.Paused)
@@ -148,8 +153,11 @@ namespace TrashRush.Core
 
         public void PauseGame()
         {
+            if (currentState == GameState.Won || currentState == GameState.Lost) return;
             SetState(GameState.Paused);
             Time.timeScale = 0f;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
         }
 
         public void ResumeGame()
@@ -183,7 +191,10 @@ namespace TrashRush.Core
         {
             if (Application.CanStreamedLevelBeLoaded("MainMenu"))
             {
+                Save.SaveManager.SaveAll();
                 Time.timeScale = 1f;
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
                 UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
             }
             else

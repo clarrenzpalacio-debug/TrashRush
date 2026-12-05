@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace TrashRush.Audio
 {
@@ -22,6 +23,7 @@ namespace TrashRush.Audio
         [SerializeField] private AudioSource sfxSource;
 
         [Header("Audio Clips")]
+        [SerializeField] private AudioClip mainMenuBgmClip;
         [SerializeField] private AudioClip bgmClip;
         [SerializeField] private AudioClip pickupClip;
         [SerializeField] private AudioClip correctSortClip;
@@ -30,6 +32,14 @@ namespace TrashRush.Audio
         [SerializeField] private AudioClip victoryClip;
         [SerializeField] private AudioClip gameOverClip;
         [SerializeField] private AudioClip footstepClip;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void EnsureInstance()
+        {
+            if (Instance != null || FindObjectOfType<AudioManager>() != null) return;
+            GameObject obj = new GameObject("AudioManager");
+            obj.AddComponent<AudioManager>();
+        }
 
         private void Awake()
         {
@@ -55,15 +65,53 @@ namespace TrashRush.Audio
                 sfxSource.playOnAwake = false;
                 sfxSource.volume = 0.8f;
             }
+
+            Core.SettingsManager.EnsureInitialized();
+            ApplyVolumes(Core.SettingsManager.MusicVolume, Core.SettingsManager.SFXVolume);
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                SceneManager.sceneLoaded -= OnSceneLoaded;
+                Instance = null;
+            }
+        }
+
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            PlayMusicForScene(scene.name);
+        }
+
+        public void PlayMusicForScene(string sceneName)
+        {
+            if (bgmSource == null) return;
+            AudioClip targetClip = (sceneName == "MainMenu" && mainMenuBgmClip != null) ? mainMenuBgmClip : bgmClip;
+            if (targetClip == null) return;
+
+            if (bgmSource.clip == targetClip && bgmSource.isPlaying) return;
+            bgmSource.clip = targetClip;
+            bgmSource.Play();
+        }
+
+        public void PlayButtonClick()
+        {
+            PlaySFX(SFXType.ButtonClick);
+        }
+
+        public void ApplyVolumes(float musicVolume, float sfxVolume)
+        {
+            if (bgmSource != null)
+                bgmSource.volume = 0.5f * Mathf.Clamp01(musicVolume);
+            if (sfxSource != null)
+                sfxSource.volume = 0.8f * Mathf.Clamp01(sfxVolume);
         }
 
         private void Start()
         {
-            if (bgmClip != null && !bgmSource.isPlaying)
-            {
-                bgmSource.clip = bgmClip;
-                bgmSource.Play();
-            }
+            PlayMusicForScene(SceneManager.GetActiveScene().name);
         }
 
         public void SetClips(AudioClip bgm, AudioClip pickup, AudioClip correct, AudioClip incorrect, AudioClip btn, AudioClip vic, AudioClip go, AudioClip foot)

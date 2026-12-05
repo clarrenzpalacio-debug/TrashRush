@@ -14,6 +14,8 @@ namespace TrashRush.UI
 {
     public class UIManager : MonoBehaviour
     {
+        public static UIManager Instance { get; private set; }
+
         [Header("HUD")]
         [SerializeField] private Text scoreText;
         [SerializeField] private Text timerText;
@@ -49,6 +51,8 @@ namespace TrashRush.UI
         [SerializeField] private Button mapsButton;
         [SerializeField] private MapSelectionUI mapSelectionUI;
 
+        private SettingsUI settingsUI;
+
         [Header("Screens")]
         [SerializeField] private GameObject pausePanel;
         [SerializeField] private GameObject victoryPanel;
@@ -64,6 +68,16 @@ namespace TrashRush.UI
         private Text victoryCollectedText;
         private Text victoryRecycledText;
         private Text gameOverProgressText;
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Instance = this;
+        }
 
         private void Start()
         {
@@ -100,6 +114,11 @@ namespace TrashRush.UI
 
         private void OnDestroy()
         {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.OnScoreChanged -= UpdateScore;
@@ -200,8 +219,10 @@ namespace TrashRush.UI
             }
             ConfigureCoinsText(coinsText);
 
-            // Ensure Victory and Game-Over panels have functional text and buttons
+            // Ensure Victory, Game-Over, and Pause panels have functional text and buttons
             EnsureEndgamePanels();
+            EnsurePausePanel();
+            EnsureSettingsPanel();
 
             // Ensure BagUpgradePanel and UpgradeButton exist and are wired
             EnsureBagUpgradePanel();
@@ -454,7 +475,15 @@ namespace TrashRush.UI
 
         private void UpdateStateScreens(GameState state)
         {
-            if (pausePanel != null) pausePanel.SetActive(state == GameState.Paused);
+            if (pausePanel != null)
+            {
+                bool showPause = state == GameState.Paused && !HasActiveModalPanel();
+                pausePanel.SetActive(showPause);
+                if (showPause)
+                {
+                    pausePanel.transform.SetAsLastSibling();
+                }
+            }
 
             int score = GameManager.Instance != null ? GameManager.Instance.CurrentScore : 0;
             int collected = ObjectiveManager.Instance != null ? ObjectiveManager.Instance.DisplayedCollectedCount : 0;
@@ -472,6 +501,7 @@ namespace TrashRush.UI
                     if (shopUI != null) shopUI.Close();
                     if (characterSelectionUI != null) characterSelectionUI.Close();
                     if (mapSelectionUI != null) mapSelectionUI.Close();
+                    if (settingsUI != null) settingsUI.Close();
                     victoryPanel.transform.SetAsLastSibling();
                     if (victoryScoreText != null) victoryScoreText.text = $"Final Score: {score}";
                     if (victoryCollectedText != null) victoryCollectedText.text = $"Trash Collected: {collected}/{collectTarget}";
@@ -489,6 +519,7 @@ namespace TrashRush.UI
                     if (shopUI != null) shopUI.Close();
                     if (characterSelectionUI != null) characterSelectionUI.Close();
                     if (mapSelectionUI != null) mapSelectionUI.Close();
+                    if (settingsUI != null) settingsUI.Close();
                     gameOverPanel.transform.SetAsLastSibling();
                     if (gameOverScoreText != null) gameOverScoreText.text = $"Final Score: {score}";
                     if (gameOverProgressText != null) gameOverProgressText.text = $"Mission Progress: Collected {collected}/{collectTarget} | Recycled {recycled}/{recycleTarget}";
@@ -1272,6 +1303,58 @@ namespace TrashRush.UI
             if (shopUI != null) shopUI.Close();
             if (characterSelectionUI != null) characterSelectionUI.Close();
             if (mapSelectionUI != null) mapSelectionUI.Toggle();
+        }
+
+        public bool HasActiveModalPanel()
+        {
+            return (shopUI != null && shopUI.gameObject.activeSelf)
+                || (bagUpgradeUI != null && bagUpgradeUI.gameObject.activeSelf)
+                || (characterSelectionUI != null && characterSelectionUI.gameObject.activeSelf)
+                || (mapSelectionUI != null && mapSelectionUI.gameObject.activeSelf)
+                || (settingsUI != null && settingsUI.gameObject.activeSelf);
+        }
+
+        private void EnsureSettingsPanel()
+        {
+            if (settingsUI == null)
+            {
+                settingsUI = SettingsUI.CreatePanel(transform, OnSettingsBackFromPause);
+            }
+        }
+
+        private void OnPauseSettingsClicked()
+        {
+            if (pausePanel != null) pausePanel.SetActive(false);
+            if (settingsUI != null) settingsUI.Open();
+        }
+
+        private void OnSettingsBackFromPause()
+        {
+            if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Paused && pausePanel != null)
+            {
+                pausePanel.SetActive(true);
+                pausePanel.transform.SetAsLastSibling();
+            }
+        }
+
+        private void EnsurePausePanel()
+        {
+            if (pausePanel == null) pausePanel = GameObject.Find("PausePanel");
+            if (pausePanel == null) pausePanel = CreateOverlayPanel("PausePanel");
+            BuildPausePanelContent(pausePanel);
+            pausePanel.SetActive(false);
+        }
+
+        private void BuildPausePanelContent(GameObject panel)
+        {
+            ClearChildren(panel.transform);
+            CreatePanelText(panel.transform, "TitleText", "TRASH RUSH 3D", 44, new Color(0.35f, 0.90f, 0.50f), new Vector2(0f, 140f));
+            CreatePanelText(panel.transform, "SubtitleText", "PAUSED", 28, Color.white, new Vector2(0f, 85f));
+
+            CreatePanelButton(panel.transform, "ResumeButton", "RESUME", new Vector2(0f, 35f), new Color(0.20f, 0.65f, 0.30f), OnResumeClicked);
+            CreatePanelButton(panel.transform, "SettingsButton", "SETTINGS", new Vector2(0f, -30f), new Color(0.45f, 0.48f, 0.54f), OnPauseSettingsClicked);
+            CreatePanelButton(panel.transform, "RestartButton", "RESTART", new Vector2(0f, -95f), new Color(0.25f, 0.50f, 0.75f), OnRestartClicked);
+            CreatePanelButton(panel.transform, "MainMenuButton", "MAIN MENU", new Vector2(0f, -160f), new Color(0.55f, 0.35f, 0.35f), OnMainMenuClicked);
         }
 
         public void OnResumeClicked()

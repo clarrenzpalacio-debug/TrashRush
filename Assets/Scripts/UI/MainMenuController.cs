@@ -14,7 +14,7 @@ namespace TrashRush.UI
     public class MainMenuController : MonoBehaviour
     {
         private GameObject mainMenuPanel;
-        private GameObject settingsPanel;
+        private SettingsUI settingsUI;
         private CharacterSelectionUI characterSelectionUI;
         private MapSelectionUI mapSelectionUI;
         private Font defaultFont;
@@ -86,23 +86,7 @@ namespace TrashRush.UI
 
         private void BuildSettingsPanel()
         {
-            settingsPanel = new GameObject("SettingsPanel");
-            settingsPanel.transform.SetParent(transform, false);
-            RectTransform rt = settingsPanel.AddComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0.5f, 0.5f);
-            rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = Vector2.zero;
-            rt.sizeDelta = new Vector2(520f, 320f);
-
-            Image bg = settingsPanel.AddComponent<Image>();
-            bg.color = new Color(0.10f, 0.12f, 0.16f, 0.96f);
-
-            CreateText(settingsPanel.transform, "SettingsTitle", "SETTINGS", 32, new Color(0.30f, 0.85f, 0.95f), new Vector2(0f, 110f), new Vector2(400f, 46f));
-            CreateText(settingsPanel.transform, "SettingsMessage", "Settings will be available in a future update.", 20, Color.white, new Vector2(0f, 15f), new Vector2(460f, 60f));
-            CreateButton(settingsPanel.transform, "SettingsBackButton", "BACK", new Vector2(0f, -100f), new Vector2(180f, 46f), new Color(0.45f, 0.45f, 0.50f), 20, CloseSubPanels);
-
-            settingsPanel.SetActive(false);
+            settingsUI = SettingsUI.CreatePanel(transform, CloseSubPanels);
         }
 
         private void BuildCharacterSelectionPanel()
@@ -265,7 +249,7 @@ namespace TrashRush.UI
 
         private void CloseSubPanels()
         {
-            if (settingsPanel != null) settingsPanel.SetActive(false);
+            if (settingsUI != null) settingsUI.Close();
             if (characterSelectionUI != null) characterSelectionUI.Close();
             if (mapSelectionUI != null) mapSelectionUI.Close();
         }
@@ -293,15 +277,12 @@ namespace TrashRush.UI
         private void OnSettingsClicked()
         {
             CloseSubPanels();
-            if (settingsPanel != null)
-            {
-                settingsPanel.SetActive(true);
-                settingsPanel.transform.SetAsLastSibling();
-            }
+            if (settingsUI != null) settingsUI.Open();
         }
 
         private void OnQuitClicked()
         {
+            Save.SaveManager.SaveAll();
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else
