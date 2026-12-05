@@ -25,7 +25,26 @@ namespace TrashRush.UI
             if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "MainMenu") return;
             if (FindObjectOfType<MainMenuController>() != null) return;
 
-            Canvas canvas = FindObjectOfType<Canvas>();
+            GameObject menuCanvasObj = GameObject.Find("MainMenuCanvas");
+            Canvas canvas = menuCanvasObj != null ? menuCanvasObj.GetComponent<Canvas>() : null;
+            if (canvas != null && canvas.GetComponent<GraphicRaycaster>() == null)
+            {
+                canvas = null;
+            }
+
+            if (canvas == null)
+            {
+                Canvas[] canvases = FindObjectsOfType<Canvas>();
+                for (int i = 0; i < canvases.Length; i++)
+                {
+                    if (canvases[i] != null && canvases[i].GetComponent<GraphicRaycaster>() != null)
+                    {
+                        canvas = canvases[i];
+                        break;
+                    }
+                }
+            }
+
             if (canvas != null)
             {
                 canvas.gameObject.AddComponent<MainMenuController>();
