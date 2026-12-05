@@ -89,11 +89,27 @@ namespace TrashRush.Player
             // Allow continuous mouse look while right-clicking, holding Alt, or whenever cursor is locked
             bool isLooking = Input.GetMouseButton(1) || Input.GetKey(KeyCode.LeftAlt) || Cursor.lockState == CursorLockMode.Locked;
 
-            // Optional mouse lock toggle with RMB
+            // Optional mouse lock toggle with RMB or Q
             if (Input.GetMouseButtonDown(1))
             {
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
+            }
+            else if (Input.GetKeyDown(KeyCode.Q))
+            {
+                if (!IsAnyModalPanelOpen())
+                {
+                    if (Cursor.lockState == CursorLockMode.Locked)
+                    {
+                        Cursor.lockState = CursorLockMode.None;
+                        Cursor.visible = true;
+                    }
+                    else
+                    {
+                        Cursor.lockState = CursorLockMode.Locked;
+                        Cursor.visible = false;
+                    }
+                }
             }
             else if (Input.GetKeyDown(KeyCode.Escape))
             {
@@ -118,6 +134,14 @@ namespace TrashRush.Player
             {
                 targetDistance = Mathf.Clamp(targetDistance - scroll * 3.5f, minDistance, maxDistance);
             }
+        }
+
+        private static bool IsAnyModalPanelOpen()
+        {
+            return FindObjectOfType<UI.ShopUI>() != null
+                || FindObjectOfType<UI.BagUpgradeUI>() != null
+                || FindObjectOfType<UI.CharacterSelectionUI>() != null
+                || FindObjectOfType<UI.MapSelectionUI>() != null;
         }
 
         private void HandleCollisionAndPositioning()
