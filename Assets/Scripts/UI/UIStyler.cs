@@ -302,16 +302,16 @@ namespace TrashRush.UI
             if (panel == null || panel.Find(SettingsPanelBuilder.ContainerName) != null) return;
 
             RectTransform panelRt = panel as RectTransform;
-            if (panelRt != null) panelRt.sizeDelta = new Vector2(700f, 700f);
+            if (panelRt != null) panelRt.sizeDelta = new Vector2(700f, 820f);
 
             Transform message = panel.Find("SettingsMessage");
             if (message != null) message.gameObject.SetActive(false);
 
             RectTransform title = panel.Find("SettingsTitle") as RectTransform;
-            if (title != null) title.anchoredPosition = new Vector2(0f, 300f);
+            if (title != null) title.anchoredPosition = new Vector2(0f, 360f);
 
             RectTransform back = panel.Find("SettingsBackButton") as RectTransform;
-            if (back != null) back.anchoredPosition = new Vector2(0f, -305f);
+            if (back != null) back.anchoredPosition = new Vector2(0f, -355f);
 
             SettingsPanelBuilder.Build(panel);
             UIPanelFX.Attach(panel.gameObject, false);

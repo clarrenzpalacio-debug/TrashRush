@@ -177,7 +177,7 @@ namespace TrashRush.UI
             // ── Settings card ───────────────────────────────────────────
             Image sCard = UITheme.MakeImage("SettingsCard", root.transform, UITheme.CardColor, UITheme.Rounded(28));
             settingsCard = sCard.gameObject;
-            UITheme.Center(sCard.rectTransform, Vector2.zero, new Vector2(720f, 760f));
+            UITheme.Center(sCard.rectTransform, Vector2.zero, new Vector2(720f, 860f));
             UITheme.AddShadow(sCard, new Color(0f, 0f, 0f, 0.6f), new Vector2(0f, -8f));
             Outline sBorder = sCard.gameObject.AddComponent<Outline>();
             sBorder.effectColor = new Color(0.30f, 0.85f, 0.95f, 0.9f);
@@ -185,11 +185,11 @@ namespace TrashRush.UI
             UIPanelFX.Attach(sCard.gameObject, false);
 
             Text sTitle = UITheme.MakeText(sCard.transform, "Title", "SETTINGS", 56, new Color(0.30f, 0.85f, 0.95f), FontStyle.Bold);
-            UITheme.Center(sTitle.rectTransform, new Vector2(0f, 325f), new Vector2(560f, 80f));
+            UITheme.Center(sTitle.rectTransform, new Vector2(0f, 375f), new Vector2(560f, 80f));
 
             SettingsPanelBuilder.Build(sCard.transform);
 
-            UITheme.MakeButton(sCard.transform, "BackButton", "BACK", UITheme.GrayButton, new Vector2(0f, -320f), new Vector2(300f, 64f), 30, ShowPauseCard);
+            UITheme.MakeButton(sCard.transform, "BackButton", "BACK", UITheme.GrayButton, new Vector2(0f, -370f), new Vector2(300f, 64f), 30, ShowPauseCard);
 
             settingsCard.SetActive(false);
         }

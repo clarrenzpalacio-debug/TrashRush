@@ -43,6 +43,7 @@ namespace TrashRush.UI
         private static Sprite canSilhouette;
         private static Sprite vignetteSprite;
         private static Sprite starSprite;
+        private static Sprite badgeSprite;
         private static readonly System.Collections.Generic.Dictionary<int, Sprite> hillsCache =
             new System.Collections.Generic.Dictionary<int, Sprite>();
 
@@ -112,6 +113,28 @@ namespace TrashRush.UI
         {
             if (softSprite == null) softSprite = Build(64, 0, SoftPixel);
             return softSprite;
+        }
+
+        /// <summary>Round green recycling badge with a white bin (used on the character's vest).</summary>
+        public static Sprite BadgeSprite()
+        {
+            if (badgeSprite == null)
+            {
+                badgeSprite = Build(64, 0, delegate (float x, float y)
+                {
+                    float d = Dist(x, y, 32f, 32f);
+                    if (d > 30f) return Clear;
+                    if (d > 26f) return new Color(0.95f, 1f, 0.95f, 1f); // white ring
+
+                    // white bin symbol in the middle (the bin shape, scaled down)
+                    float bx = (x - 32f) / 0.62f + 32f;
+                    float by = (y - 32f) / 0.62f + 32f;
+                    if (TrashPixel(bx, by).a > 0.5f) return Color.white;
+
+                    return new Color(0.20f, 0.68f, 0.32f, 1f);
+                });
+            }
+            return badgeSprite;
         }
 
         /// <summary>Five-point star (white, tinted by the Image).</summary>
