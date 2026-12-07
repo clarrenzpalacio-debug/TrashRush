@@ -64,6 +64,57 @@ namespace TrashRush.UI
             ps.Play();
         }
 
+        /// <summary>A continuous water spray that shoots up and falls back down (for the fountain).</summary>
+        public static GameObject Spray(Vector3 position)
+        {
+            Material mat = GetMaterial();
+            if (mat == null) return null;
+
+            GameObject go = new GameObject("FX_FountainSpray");
+            go.transform.position = position;
+            go.transform.rotation = Quaternion.Euler(-90f, 0f, 0f); // the cone shoots along its local forward, so this points it up
+
+            ParticleSystem ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            ParticleSystem.MainModule main = ps.main;
+            main.duration = 5f;
+            main.loop = true;
+            main.playOnAwake = false;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 1.5f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(4.4f, 5.4f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.20f);
+            main.startColor = new Color(0.72f, 0.88f, 1f, 0.9f);
+            main.gravityModifier = 1.0f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 260;
+
+            ParticleSystem.EmissionModule emission = ps.emission;
+            emission.enabled = true;
+            emission.rateOverTime = 85f;
+
+            ParticleSystem.ShapeModule shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 14f;
+            shape.radius = 0.06f;
+
+            ParticleSystem.ColorOverLifetimeModule col = ps.colorOverLifetime;
+            col.enabled = true;
+            Gradient fade = new Gradient();
+            fade.SetKeys(
+                new GradientColorKey[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new GradientAlphaKey[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0.8f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            col.color = fade;
+
+            ParticleSystemRenderer rend = go.GetComponent<ParticleSystemRenderer>();
+            rend.material = mat;
+            rend.renderMode = ParticleSystemRenderMode.Billboard;
+
+            ps.Play();
+            return go;
+        }
+
         private static Material GetMaterial()
         {
             if (particleMaterial != null) return particleMaterial;

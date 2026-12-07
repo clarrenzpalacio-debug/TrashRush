@@ -44,6 +44,7 @@ namespace TrashRush.UI
         private static Sprite vignetteSprite;
         private static Sprite starSprite;
         private static Sprite badgeSprite;
+        private static Sprite bagSprite;
         private static readonly System.Collections.Generic.Dictionary<int, Sprite> hillsCache =
             new System.Collections.Generic.Dictionary<int, Sprite>();
 
@@ -113,6 +114,26 @@ namespace TrashRush.UI
         {
             if (softSprite == null) softSprite = Build(64, 0, SoftPixel);
             return softSprite;
+        }
+
+        /// <summary>A tied-up trash sack (white, tinted by the Image). Used on the bag HUD.</summary>
+        public static Sprite BagIconSprite()
+        {
+            if (bagSprite == null)
+            {
+                bagSprite = Build(64, 0, delegate (float x, float y)
+                {
+                    float bx = (x - 32f) / 22f;
+                    float by = (y - 26f) / 20f;
+                    bool body = bx * bx + by * by <= 1f;
+                    bool neck = Mathf.Abs(x - 32f) <= 8f && y >= 42f && y <= 50f;
+                    bool knot = Dist(x, y, 32f, 53f) <= 6f;
+                    bool earLeft = Dist(x, y, 24f, 57f) <= 4.5f;
+                    bool earRight = Dist(x, y, 40f, 57f) <= 4.5f;
+                    return new Color(1f, 1f, 1f, (body || neck || knot || earLeft || earRight) ? 1f : 0f);
+                });
+            }
+            return bagSprite;
         }
 
         /// <summary>Round green recycling badge with a white bin (used on the character's vest).</summary>

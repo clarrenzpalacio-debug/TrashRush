@@ -87,6 +87,12 @@ namespace TrashRush.UI
 
         private const float ProgressWidth = 640f;
 
+        // ── Star rules (display only, they do not change the game) ──────
+        // Stars depend on how much of the time was LEFT when the last trash was recycled.
+        private const float ThreeStarTimeLeft = 0.25f; // 25% of the time left (45 s of 3:00) = 3 stars
+        private const float TwoStarTimeLeft = 0.10f;   // 10% of the time left (18 s of 3:00) = 2 stars
+        private const float MinAccuracyForFullStars = 0.6f; // below 60% accuracy you lose one star
+
         private void Awake()
         {
             BuildUI();
@@ -234,8 +240,8 @@ namespace TrashRush.UI
                 float timeLeft = gm != null ? gm.TimeRemaining : 0f;
                 float ratio = timeLeft / runTotalTime;
 
-                starsEarned = ratio >= 0.40f ? 3 : (ratio >= 0.15f ? 2 : 1);
-                if (accuracy < 0.6f) starsEarned = Mathf.Max(1, starsEarned - 1);
+                starsEarned = ratio >= ThreeStarTimeLeft ? 3 : (ratio >= TwoStarTimeLeft ? 2 : 1);
+                if (accuracy < MinAccuracyForFullStars) starsEarned = Mathf.Max(1, starsEarned - 1);
 
                 titleText.text = "MISSION COMPLETE!";
                 subtitleText.text = "The park is sparkling clean. Great recycling!";
@@ -247,7 +253,16 @@ namespace TrashRush.UI
                 SetRow(2, "Accuracy", accuracyText);
                 SetRow(3, "Coins Earned", "+" + coinsEarned);
 
-                tipText.text = "Tip: Spend your coins in the Shop to unlock new characters.";
+                if (starsEarned >= 3)
+                {
+                    tipText.text = "Perfect! You earned the maximum stars. Spend your coins in the Shop.";
+                }
+                else
+                {
+                    // Tell the player exactly what is needed for the next level of stars.
+                    float needed = Mathf.CeilToInt(runTotalTime * ThreeStarTimeLeft);
+                    tipText.text = "Tip: Finish with " + FormatTime(needed) + " or more left to earn 3 stars.";
+                }
             }
             else
             {

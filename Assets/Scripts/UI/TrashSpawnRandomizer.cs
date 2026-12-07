@@ -46,6 +46,12 @@ namespace TrashRush.UI
             Run();
         }
 
+        /// <summary>Places the trash now if that has not happened yet (safe to call more than once).</summary>
+        public static void RunIfNeeded()
+        {
+            Run();
+        }
+
         private static void Run()
         {
             // Only in the game scene, and only once per scene load.

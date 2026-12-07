@@ -88,6 +88,7 @@ namespace TrashRush.UI
                     {
                         EnsureMenuSettings(menuCanvas);
                         EnsureMenuLook(menuCanvas);
+                        EnsureCharacterGender(menuCanvas);
                         StyleCanvasContents(menuCanvas);
                     }
                 }
@@ -130,6 +131,7 @@ namespace TrashRush.UI
             if (Time.unscaledTime >= nextScan)
             {
                 nextScan = Time.unscaledTime + 0.5f;
+                EnsureCharacterGender(canvas);
                 StyleCanvasContents(canvas);
 
                 if (victoryPanel == null) victoryPanel = FindDeep(canvas.transform, "VictoryPanel");
@@ -192,8 +194,8 @@ namespace TrashRush.UI
 
             if (carried != null)
             {
-                RectTransform[] extra = staminaT != null ? new[] { staminaT as RectTransform } : null;
-                HUDBackdrop.Create(root, "Backdrop_Bag", new[] { carried }, extra, null, false, false, null);
+                // The plain "BAG: ..." text becomes a proper panel (icon, capacity bar, counts, stamina).
+                BagHud.Create(root, carried, staminaT as RectTransform);
             }
 
             if (prompt != null)
@@ -264,6 +266,32 @@ namespace TrashRush.UI
         private static void Shift(Text t, float dx)
         {
             t.rectTransform.anchoredPosition += new Vector2(dx, 0f);
+        }
+
+        // ── Characters panel: add the male / female choice ──────────────
+        private void EnsureCharacterGender(Canvas target)
+        {
+            Transform panel = target.transform.Find("CharacterSelectionPanel");
+            if (panel == null || panel.Find("GenderRow") != null) return;
+
+            // Make room: a taller panel, with the header moved up and the buttons moved down.
+            RectTransform panelRt = panel as RectTransform;
+            if (panelRt != null) panelRt.sizeDelta = new Vector2(panelRt.sizeDelta.x, 640f);
+
+            MoveChild(panel, "TitleText", 0f, 282f);
+            MoveChild(panel, "PreviewSwatch", -210f, 228f);
+            MoveChild(panel, "PreviewNameText", 30f, 240f);
+            MoveChild(panel, "PreviewDescText", 30f, 214f);
+            MoveChild(panel, "CharacterMessageText", 0f, -222f);
+            MoveChild(panel, "CharacterCloseButton", 0f, -268f);
+
+            GenderSelectorUI.Attach(panel);
+        }
+
+        private static void MoveChild(Transform panel, string childName, float x, float y)
+        {
+            RectTransform rt = panel.Find(childName) as RectTransform;
+            if (rt != null) rt.anchoredPosition = new Vector2(x, y);
         }
 
         // ── Main menu: animated background + "Are you sure?" on Quit ────

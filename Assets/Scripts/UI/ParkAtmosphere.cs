@@ -66,6 +66,9 @@ namespace TrashRush.UI
 
         private void Awake()
         {
+            // Trash must be in its final place before grass is planted around it.
+            TrashSpawnRandomizer.RunIfNeeded();
+
             ApplySkyAndFog();
             ApplyLights();
             ApplyGround();
@@ -235,7 +238,7 @@ namespace TrashRush.UI
         }
 
         // ── Grass tufts ─────────────────────────────────────────────────
-        private struct Blocker
+        internal struct Blocker
         {
             public Transform transform;
             public Bounds local;
@@ -348,7 +351,7 @@ namespace TrashRush.UI
             }
         }
 
-        private static List<Blocker> CollectBlockers()
+        internal static List<Blocker> CollectBlockers()
         {
             List<Blocker> list = new List<Blocker>();
             string[] names = { "WalkingPaths", "CentralPlaza", "ParkPond", "RecyclingStation", "Env_Fountain" };
@@ -371,7 +374,7 @@ namespace TrashRush.UI
             return list;
         }
 
-        private static bool IsBlocked(List<Blocker> blockers, float x, float z)
+        internal static bool IsBlocked(List<Blocker> blockers, float x, float z)
         {
             const float pad = 0.5f; // meters of free space around paths, plaza and pond
 
@@ -396,7 +399,7 @@ namespace TrashRush.UI
             return false;
         }
 
-        private static bool NearTrash(List<Vector3> spots, float x, float z)
+        internal static bool NearTrash(List<Vector3> spots, float x, float z)
         {
             const float radiusSqr = 1.2f * 1.2f;
             for (int i = 0; i < spots.Count; i++)
