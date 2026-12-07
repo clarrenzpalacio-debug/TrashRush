@@ -17,6 +17,7 @@ namespace TrashRush.UI
         private const string FullscreenKey = "TrashRush_Settings_Fullscreen";
         private const string QualityKey = "TrashRush_Settings_Quality";
         private const string HintsKey = "TrashRush_Settings_Hints";
+        private const string MarkersKey = "TrashRush_Settings_Markers";
 
         public const float MinSensitivity = 0.25f;
         public const float MaxSensitivity = 2f;
@@ -26,6 +27,7 @@ namespace TrashRush.UI
         private static float sfx = 1f;
         private static float sensitivity = 1f;
         private static bool showHints = true;
+        private static bool showTrashMarkers = true;
         private static bool loaded;
 
         /// <summary>Raised whenever any setting changes.</summary>
@@ -94,6 +96,19 @@ namespace TrashRush.UI
             }
         }
 
+        /// <summary>Show the gold arrow and ring above every piece of trash.</summary>
+        public static bool ShowTrashMarkers
+        {
+            get { EnsureLoaded(); return showTrashMarkers; }
+            set
+            {
+                EnsureLoaded();
+                showTrashMarkers = value;
+                PlayerPrefs.SetInt(MarkersKey, value ? 1 : 0);
+                Raise();
+            }
+        }
+
         public static bool Fullscreen
         {
             get { return Screen.fullScreen; }
@@ -127,6 +142,7 @@ namespace TrashRush.UI
             sensitivity = Mathf.Clamp(PlayerPrefs.GetFloat(SensitivityKey, 1f), MinSensitivity, MaxSensitivity);
 
             showHints = PlayerPrefs.GetInt(HintsKey, 1) == 1;
+            showTrashMarkers = PlayerPrefs.GetInt(MarkersKey, 1) == 1;
 
             AudioListener.volume = master;
 

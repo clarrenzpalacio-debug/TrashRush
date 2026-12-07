@@ -41,7 +41,7 @@ namespace TrashRush.UI
     ///         high-visibility vest with a recycling badge, backpack details, work gloves, boots.
     /// Male:   short hair, belt with a buckle, knee pads.
     /// Female: long hair with side locks, a ponytail with a bow, a skirt.
-    /// Recycling sack: a green sack on the character's back that grows as the bag fills up.
+    /// Trash sack: a black sack on the character's back that grows as the bag fills up.
     ///
     /// The scarf, bow and skirt take the color of the skin chosen in the Characters menu.
     /// The male / female choice is made in the Characters menu too (see CharacterProfile).
@@ -261,8 +261,8 @@ namespace TrashRush.UI
 
             if (!female)
             {
-                // Short hair at the back.
-                Part("HairBack", head, sphere, hairMat, new Vector3(0f, -0.01f, -0.185f), new Vector3(0.34f, 0.20f, 0.16f), Vector3.zero, false);
+                // Short hair that hugs the back of the head (nothing sticks out, so it does not look like a ponytail).
+                Part("HairBack", head, ProceduralShapes.Dome(), hairMat, new Vector3(0f, 0.03f, 0f), new Vector3(0.250f, 0.250f, 0.250f), new Vector3(-90f, 0f, 0f), false);
             }
             else
             {
@@ -348,13 +348,13 @@ namespace TrashRush.UI
         }
 
         /// <summary>
-        /// A green recycling sack on the character's back (with a recycling badge, bulging sides,
+        /// A black trash sack on the character's back (with a recycling badge, bulging sides,
         /// a tied knot and two ears). It is small when empty and grows as the bag fills.
         /// </summary>
         private void BuildSack()
         {
-            Material bagMat = MakeMaterial(new Color(0.18f, 0.58f, 0.28f), 0.45f, 0f);
-            Material darkMat = MakeMaterial(new Color(0.12f, 0.40f, 0.20f), 0.4f, 0f);
+            Material bagMat = MakeMaterial(new Color(0.10f, 0.11f, 0.14f), 0.55f, 0f);
+            Material darkMat = MakeMaterial(new Color(0.21f, 0.22f, 0.26f), 0.45f, 0f); // a lighter gray-black, so the shapes show
             Material tieMat = MakeMaterial(new Color(1f, 0.82f, 0.18f), 0.3f, 0f);
 
             GameObject root = new GameObject(StylePrefix + "Sack");

@@ -131,7 +131,9 @@ namespace TrashRush.UI
             {
                 case Step.Move:
                     titleText.text = "HOW TO PLAY";
-                    messageText.text = "Follow the <color=#FFD52E>gold arrows</color> to find trash, walk up to it and press <b>E</b>.";
+                    messageText.text = GameSettings.ShowTrashMarkers
+                        ? "Follow the <color=#FFD52E>gold arrows</color> to find trash, walk up to it and press <b>E</b>."
+                        : "Look around the park for trash, walk up to it and press <b>E</b>.";
                     keysRow.gameObject.SetActive(true);
                     SetCardHeight(176f, 43f, 44f);
                     break;

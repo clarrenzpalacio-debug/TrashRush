@@ -40,9 +40,8 @@ namespace TrashRush.UI
     /// Makes the park's trees, bushes and props look better, from the outside (no prefab, material
     /// or scene file is edited; everything is applied when the game scene loads):
     ///   - every tree, bush, rock and wooden prop gets its own slightly different color
-    ///     (some round trees turn autumn orange or yellow)
     ///   - leaves sway gently in the wind
-    ///   - round trees get pink cherry blossoms or red apples, bushes get berries or flowers
+    ///   - about half of the bushes get berries or small flowers
     ///   - rocks get a patch of moss
     ///   - flower patches are planted in the grass
     ///   - lily pads (some with flowers) float on the pond
@@ -65,11 +64,6 @@ namespace TrashRush.UI
         private static readonly Color[] SpringGreens =
         {
             new Color(0.30f, 0.65f, 0.25f), new Color(0.40f, 0.72f, 0.28f), new Color(0.22f, 0.58f, 0.30f)
-        };
-
-        private static readonly Color[] AutumnColors =
-        {
-            new Color(0.92f, 0.78f, 0.22f), new Color(0.90f, 0.58f, 0.16f), new Color(0.86f, 0.66f, 0.20f)
         };
 
         private static readonly Color[] BushGreens =
@@ -180,12 +174,8 @@ namespace TrashRush.UI
 
         private void StyleRoundTree(Transform tree)
         {
-            double roll = rng.NextDouble();
-            bool autumn = roll < 0.15;
-            bool cherry = roll >= 0.15 && roll < 0.45;
-            bool apple = roll >= 0.45 && roll < 0.65;
-
-            Color leafColor = autumn ? Pick(AutumnColors) : Pick(SpringGreens);
+            // Plain green leaves with a little color variety, and a thick trunk you can clearly see.
+            Color leafColor = Pick(SpringGreens);
             Color trunk = Vary(Pick(TrunkBrowns), 0.1f);
             List<Transform> leaves = new List<Transform>();
 
@@ -197,21 +187,11 @@ namespace TrashRush.UI
                 {
                     Tint(r, Vary(leafColor, 0.05f));
                     leaves.Add(r.transform);
-
-                    if (cherry)
-                    {
-                        AddBlossoms(r.transform, r, new Color(1f, 0.62f, 0.78f), 14, 0.10f, 0.15f);
-                        AddBlossoms(r.transform, r, new Color(1f, 0.90f, 0.94f), 8, 0.09f, 0.13f);
-                    }
-                    else if (apple)
-                    {
-                        AddBlossoms(r.transform, r, new Color(0.88f, 0.14f, 0.14f), 12, 0.09f, 0.12f);
-                    }
                 }
                 else if (r.name.StartsWith("Trunk"))
                 {
                     Tint(r, trunk);
-                    r.transform.localScale = new Vector3(1.5f, 1f, 1.5f); // a thicker trunk, so it is clearly a tree
+                    r.transform.localScale = new Vector3(1.5f, 1f, 1.5f);
                 }
             }
 
@@ -249,8 +229,8 @@ namespace TrashRush.UI
 
                 GameObject moss = new GameObject("Style_Moss");
                 moss.transform.SetParent(transform, false);
-                moss.transform.position = new Vector3(b.center.x, b.max.y - b.extents.y * 0.3f, b.center.z);
-                moss.transform.localScale = new Vector3(b.extents.x * 1.4f, b.extents.y * 0.7f, b.extents.z * 1.4f);
+                moss.transform.position = new Vector3(b.center.x, b.max.y - b.extents.y * 0.12f, b.center.z);
+                moss.transform.localScale = new Vector3(b.extents.x * 0.8f, b.extents.y * 0.22f, b.extents.z * 0.8f); // a small patch on top
                 AddMesh(moss, sphere, MakeMaterial(new Color(0.28f, 0.52f, 0.24f), 0.1f), false);
             }
         }

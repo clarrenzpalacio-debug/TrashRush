@@ -69,7 +69,7 @@ namespace TrashRush.UI
             if (cam == null) cam = Camera.main;
             if (cam == null) return;
 
-            bool show = !item.IsCollected;
+            bool show = !item.IsCollected && GameSettings.ShowTrashMarkers; // can be switched off in Settings
             arrow.enabled = show;
             ring.enabled = show;
             if (!show) return;

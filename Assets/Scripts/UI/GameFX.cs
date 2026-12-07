@@ -64,6 +64,59 @@ namespace TrashRush.UI
             ps.Play();
         }
 
+        /// <summary>
+        /// A soft dust-puff emitter that stays idle until you call Emit() on it (used for sprinting).
+        /// Particles live in world space, so the puffs stay behind where the character ran.
+        /// </summary>
+        public static ParticleSystem CreateDustSystem()
+        {
+            Material mat = GetMaterial();
+            if (mat == null) return null;
+
+            GameObject go = new GameObject("FX_SprintDust");
+
+            ParticleSystem ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            ParticleSystem.MainModule main = ps.main;
+            main.duration = 1f;
+            main.loop = true;
+            main.playOnAwake = false;
+            main.startLifetime = 0.6f;
+            main.startSpeed = 0f;
+            main.startSize = 0.3f;
+            main.startColor = new Color(0.90f, 0.86f, 0.74f, 0.55f);
+            main.gravityModifier = -0.05f; // drifts up a tiny bit
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 100;
+
+            ParticleSystem.EmissionModule emission = ps.emission;
+            emission.enabled = true;
+            emission.rateOverTime = 0f; // only emitted by script
+
+            ParticleSystem.ShapeModule shape = ps.shape;
+            shape.enabled = false;
+
+            ParticleSystem.ColorOverLifetimeModule col = ps.colorOverLifetime;
+            col.enabled = true;
+            Gradient fade = new Gradient();
+            fade.SetKeys(
+                new GradientColorKey[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new GradientAlphaKey[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0.5f, 0.5f), new GradientAlphaKey(0f, 1f) });
+            col.color = fade;
+
+            ParticleSystem.SizeOverLifetimeModule sz = ps.sizeOverLifetime;
+            sz.enabled = true;
+            sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.5f, 1f, 1.7f)); // puffs grow as they fade
+
+            ParticleSystemRenderer rend = go.GetComponent<ParticleSystemRenderer>();
+            rend.material = mat;
+            rend.renderMode = ParticleSystemRenderMode.Billboard;
+
+            ps.Play();
+            return ps;
+        }
+
         /// <summary>A continuous water spray that shoots up and falls back down (for the fountain).</summary>
         public static GameObject Spray(Vector3 position)
         {

@@ -13,7 +13,7 @@ namespace TrashRush.UI
     {
         public const string ContainerName = "SettingsRows";
 
-        // Positions are relative to the middle of the container (600 x 540).
+        // Positions are relative to the middle of the container (600 x 620).
         private const float LabelX = -185f;
         private const float ControlX = 65f;
         private const float ValueX = 250f;
@@ -23,37 +23,38 @@ namespace TrashRush.UI
         {
             GameObject container = new GameObject(ContainerName, typeof(RectTransform));
             container.transform.SetParent(parent, false);
-            UITheme.Center(container.GetComponent<RectTransform>(), new Vector2(0f, -10f), new Vector2(600f, 540f));
+            UITheme.Center(container.GetComponent<RectTransform>(), new Vector2(0f, -10f), new Vector2(600f, 620f));
 
             // Called by "Reset" to refresh every slider on screen.
             List<Action> refreshers = new List<Action>();
 
-            AddSliderRow(container.transform, "Master Volume", 230f, 0f, 1f, refreshers,
+            AddSliderRow(container.transform, "Master Volume", 265f, 0f, 1f, refreshers,
                 delegate { return GameSettings.Master; },
                 delegate (float v) { GameSettings.Master = v; },
                 FormatPercent);
 
-            AddSliderRow(container.transform, "Music", 165f, 0f, 1f, refreshers,
+            AddSliderRow(container.transform, "Music", 200f, 0f, 1f, refreshers,
                 delegate { return GameSettings.Music; },
                 delegate (float v) { GameSettings.Music = v; },
                 FormatPercent);
 
-            AddSliderRow(container.transform, "Sound Effects", 100f, 0f, 1f, refreshers,
+            AddSliderRow(container.transform, "Sound Effects", 135f, 0f, 1f, refreshers,
                 delegate { return GameSettings.Sfx; },
                 delegate (float v) { GameSettings.Sfx = v; },
                 FormatPercent);
 
-            AddSliderRow(container.transform, "Mouse Sensitivity", 35f, GameSettings.MinSensitivity, GameSettings.MaxSensitivity, refreshers,
+            AddSliderRow(container.transform, "Mouse Sensitivity", 70f, GameSettings.MinSensitivity, GameSettings.MaxSensitivity, refreshers,
                 delegate { return GameSettings.Sensitivity; },
                 delegate (float v) { GameSettings.Sensitivity = v; },
                 FormatMultiplier);
 
-            AddQualityRow(container.transform, -30f);
-            AddFullscreenRow(container.transform, -95f);
-            AddHintsRow(container.transform, -160f);
+            AddQualityRow(container.transform, 5f);
+            AddFullscreenRow(container.transform, -60f);
+            AddHintsRow(container.transform, -125f);
+            AddMarkersRow(container.transform, -190f);
 
             Button reset = UITheme.MakeButton(container.transform, "ResetButton", "RESET SLIDERS", UITheme.GrayButton,
-                new Vector2(0f, -225f), new Vector2(280f, 46f), 20, delegate
+                new Vector2(0f, -255f), new Vector2(280f, 46f), 20, delegate
                 {
                     GameSettings.ResetSliders();
                     for (int i = 0; i < refreshers.Count; i++) refreshers[i]();
@@ -128,6 +129,21 @@ namespace TrashRush.UI
                     GameSettings.ShowHints = !GameSettings.ShowHints;
                     btn.GetComponentInChildren<Text>().text = GameSettings.ShowHints ? "ON" : "OFF";
                     ((Image)btn.targetGraphic).color = GameSettings.ShowHints ? UITheme.GreenButton : UITheme.GrayButton;
+                });
+        }
+
+        private static void AddMarkersRow(Transform parent, float y)
+        {
+            AddLabel(parent, "Trash Markers", y);
+
+            Button btn = null;
+            btn = UITheme.MakeButton(parent, "MarkersButton", GameSettings.ShowTrashMarkers ? "ON" : "OFF",
+                GameSettings.ShowTrashMarkers ? UITheme.GreenButton : UITheme.GrayButton,
+                new Vector2(ControlX, y), new Vector2(270f, 46f), 22, delegate
+                {
+                    GameSettings.ShowTrashMarkers = !GameSettings.ShowTrashMarkers;
+                    btn.GetComponentInChildren<Text>().text = GameSettings.ShowTrashMarkers ? "ON" : "OFF";
+                    ((Image)btn.targetGraphic).color = GameSettings.ShowTrashMarkers ? UITheme.GreenButton : UITheme.GrayButton;
                 });
         }
 
