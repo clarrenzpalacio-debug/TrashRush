@@ -45,6 +45,7 @@ namespace TrashRush.UI
         private static Sprite starSprite;
         private static Sprite badgeSprite;
         private static Sprite bagSprite;
+        private static Sprite puffSprite;
         private static readonly System.Collections.Generic.Dictionary<int, Sprite> hillsCache =
             new System.Collections.Generic.Dictionary<int, Sprite>();
 
@@ -114,6 +115,20 @@ namespace TrashRush.UI
         {
             if (softSprite == null) softSprite = Build(64, 0, SoftPixel);
             return softSprite;
+        }
+
+        /// <summary>A soft but clearly visible round puff (used for dust).</summary>
+        public static Sprite PuffSprite()
+        {
+            if (puffSprite == null)
+            {
+                puffSprite = Build(64, 0, delegate (float x, float y)
+                {
+                    float d = Dist(x, y, 32f, 32f) / 31f;
+                    return new Color(1f, 1f, 1f, Mathf.Clamp01((1f - d) * 2.2f));
+                });
+            }
+            return puffSprite;
         }
 
         /// <summary>A tied-up trash sack (white, tinted by the Image). Used on the bag HUD.</summary>

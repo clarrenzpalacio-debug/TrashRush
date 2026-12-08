@@ -22,7 +22,8 @@ namespace TrashRush.UI
     /// <summary>
     /// Extra sounds for the game, all made in code (no audio files):
     ///  - footsteps on grass while walking, with a quicker and brighter step while sprinting
-    ///  - a calm park ambience: soft wind and a bird call every few seconds
+    ///  - a calm park ambience: soft wind, and a bird call every few seconds from the birds flying over the park
+    ///  - a clearer wrong-bin sound (the original one was too low and soft to hear)
     ///  - a sprint layer on top of the background music: a light shaker and a gentle bell
     ///    arpeggio that follows the music's own chords (C - G - Am - F, 120 BPM), so it always
     ///    fits. It fades in when you start sprinting and fades out when you stop.
@@ -51,7 +52,6 @@ namespace TrashRush.UI
         private AudioSource stepSource;
         private AudioSource ambientSource;
         private AudioSource layerSource;
-        private AudioSource birdSource;
 
         private AudioClip[] walkSteps;
         private AudioClip[] sprintSteps;
@@ -59,9 +59,11 @@ namespace TrashRush.UI
         private AudioClip[][] bells;   // [chord][tone]
         private AudioClip[] birds;
         private AudioClip wind;
+        private AudioClip wrongBin;
 
         private PlayerController player;
         private AudioSource music;
+        private ParkBirds parkBirds;
         private float nextFind;
 
         private float stride;
@@ -76,7 +78,6 @@ namespace TrashRush.UI
 
             stepSource = CreateSource("Steps", false);
             layerSource = CreateSource("SprintLayer", false);
-            birdSource = CreateSource("Birds", false);
             ambientSource = CreateSource("Ambient", true);
             ambientSource.clip = wind;
 
@@ -123,6 +124,7 @@ namespace TrashRush.UI
             for (int i = 0; i < birds.Length; i++) birds[i] = ProceduralSounds.Bird(i);
 
             wind = ProceduralSounds.WindLoop();
+            wrongBin = ProceduralSounds.WrongBin();
         }
 
         private void Update()
@@ -133,6 +135,7 @@ namespace TrashRush.UI
                 nextFind = Time.unscaledTime + 0.5f;
                 if (player == null) player = FindObjectOfType<PlayerController>();
                 if (music == null && AudioManager.Instance != null) music = FindMusicSource();
+                PatchWrongBinSound();
             }
 
             GameManager gm = GameManager.Instance;
@@ -157,13 +160,13 @@ namespace TrashRush.UI
 
             if (!playing) return;
 
+            // Bird calls come from the birds flying over the park (no birds, no calls).
             nextBird -= dt;
             if (nextBird <= 0f)
             {
                 nextBird = Random.Range(4f, 9f);
-                birdSource.panStereo = Random.Range(-0.8f, 0.8f);
-                birdSource.pitch = Random.Range(0.9f, 1.15f);
-                birdSource.PlayOneShot(birds[Random.Range(0, birds.Length)], BirdVolume * GameSettings.Sfx);
+                if (parkBirds == null) parkBirds = FindObjectOfType<ParkBirds>();
+                if (parkBirds != null) parkBirds.Call(birds[Random.Range(0, birds.Length)], BirdVolume * GameSettings.Sfx);
             }
         }
 
@@ -216,6 +219,23 @@ namespace TrashRush.UI
                 // Between the beats: a soft shaker.
                 layerSource.PlayOneShot(shakers[Random.Range(0, shakers.Length)], ShakerVolume * layerLevel * GameSettings.Sfx);
             }
+        }
+
+        /// <summary>
+        /// The game's own wrong-bin sound is a very low, soft buzz (about 175 Hz) that small speakers
+        /// can barely play, so nothing is heard. This swaps in a clearly audible one. The game still
+        /// plays it itself, at the right moment and with the right volume settings.
+        /// </summary>
+        private void PatchWrongBinSound()
+        {
+            AudioManager am = AudioManager.Instance;
+            if (am == null || wrongBin == null) return;
+
+            System.Reflection.FieldInfo field = typeof(AudioManager).GetField("incorrectSortClip",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            if (field == null) return;
+
+            if ((AudioClip)field.GetValue(am) != wrongBin) field.SetValue(am, wrongBin);
         }
 
         private static AudioSource FindMusicSource()

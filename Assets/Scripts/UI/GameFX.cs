@@ -8,6 +8,7 @@ namespace TrashRush.UI
     public static class GameFX
     {
         private static Material particleMaterial;
+        private static Material dustMaterial;
 
         /// <summary>A quick burst of soft dots that fly out, fall and fade.</summary>
         public static void Burst(Vector3 position, Color color, int count, float speed, float size, float lifetime, float gravity)
@@ -70,7 +71,7 @@ namespace TrashRush.UI
         /// </summary>
         public static ParticleSystem CreateDustSystem()
         {
-            Material mat = GetMaterial();
+            Material mat = GetDustMaterial();
             if (mat == null) return null;
 
             GameObject go = new GameObject("FX_SprintDust");
@@ -84,11 +85,11 @@ namespace TrashRush.UI
             main.playOnAwake = false;
             main.startLifetime = 0.6f;
             main.startSpeed = 0f;
-            main.startSize = 0.3f;
-            main.startColor = new Color(0.90f, 0.86f, 0.74f, 0.55f);
+            main.startSize = 0.5f;
+            main.startColor = new Color(0.93f, 0.90f, 0.80f, 0.85f);
             main.gravityModifier = -0.05f; // drifts up a tiny bit
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = 100;
+            main.maxParticles = 160;
 
             ParticleSystem.EmissionModule emission = ps.emission;
             emission.enabled = true;
@@ -166,6 +167,19 @@ namespace TrashRush.UI
 
             ps.Play();
             return go;
+        }
+
+        private static Material GetDustMaterial()
+        {
+            if (dustMaterial != null) return dustMaterial;
+
+            Shader shader = Shader.Find("Sprites/Default");
+            if (shader == null) shader = Shader.Find("Legacy Shaders/Particles/Alpha Blended");
+            if (shader == null) return null;
+
+            dustMaterial = new Material(shader);
+            dustMaterial.mainTexture = UITheme.PuffSprite().texture;
+            return dustMaterial;
         }
 
         private static Material GetMaterial()

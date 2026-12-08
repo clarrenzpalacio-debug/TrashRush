@@ -82,6 +82,31 @@ namespace TrashRush.UI
             return MakeClip("Bell", d);
         }
 
+        /// <summary>
+        /// A clear but friendly "uh-oh" for a wrong bin: two falling notes (about A#4 then D#4) with bright
+        /// overtones, so it can be heard on small speakers (the original low buzz could not).
+        /// </summary>
+        public static AudioClip WrongBin()
+        {
+            int n = (int)(SampleRate * 0.45f);
+            float[] d = new float[n];
+
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)SampleRate;
+                float freq = t < 0.2f ? 466f : 311f;
+                float local = t < 0.2f ? t : t - 0.2f;
+
+                float env = Mathf.Exp(-local * 9f) * (1f - Mathf.Exp(-local * 600f));
+                float w = 2f * Mathf.PI * freq * t;
+                float v = Mathf.Sin(w) + 0.30f * Mathf.Sin(3f * w) + 0.12f * Mathf.Sin(5f * w);
+
+                d[i] = v * env * 0.5f;
+            }
+
+            return MakeClip("WrongBin", d);
+        }
+
         /// <summary>A soft wind that can be looped without a click.</summary>
         public static AudioClip WindLoop()
         {
