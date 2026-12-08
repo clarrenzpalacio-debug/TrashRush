@@ -42,7 +42,6 @@ namespace TrashRush.UI
     ///   - every tree, bush, rock and wooden prop gets its own slightly different color
     ///   - leaves sway gently in the wind
     ///   - about half of the bushes get berries or small flowers
-    ///   - rocks get a patch of moss
     ///   - flower patches are planted in the grass
     ///   - lily pads (some with flowers) float on the pond
     ///   - street lamps get a warm glow
@@ -220,19 +219,6 @@ namespace TrashRush.UI
             if (r == null) return;
 
             Tint(r, Vary(Pick(RockGrays), 0.06f));
-
-            // A patch of moss on top.
-            if (rng.NextDouble() < 0.55)
-            {
-                Bounds b = r.bounds;
-                Vector3 ls = rock.lossyScale;
-
-                GameObject moss = new GameObject("Style_Moss");
-                moss.transform.SetParent(transform, false);
-                moss.transform.position = new Vector3(b.center.x, b.max.y - b.extents.y * 0.12f, b.center.z);
-                moss.transform.localScale = new Vector3(b.extents.x * 0.8f, b.extents.y * 0.22f, b.extents.z * 0.8f); // a small patch on top
-                AddMesh(moss, sphere, MakeMaterial(new Color(0.28f, 0.52f, 0.24f), 0.1f), false);
-            }
         }
 
         private void StyleWood(Transform item)

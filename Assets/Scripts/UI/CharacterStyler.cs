@@ -40,7 +40,7 @@ namespace TrashRush.UI
     /// Both:   simple friendly face (two round eyes that blink, a small smile), hair, neck scarf,
     ///         high-visibility vest with a recycling badge, backpack details, work gloves, boots.
     /// Male:   short hair, belt with a buckle, knee pads.
-    /// Female: long hair with side locks, a ponytail with a bow, a skirt.
+    /// Female: hair with a ponytail and a bow, a skirt.
     /// Trash sack: a black sack on the character's back that grows as the bag fills up.
     ///
     /// The scarf, bow and skirt take the color of the skin chosen in the Characters menu.
@@ -266,10 +266,8 @@ namespace TrashRush.UI
             }
             else
             {
-                // Hair that hugs the head (no big ball behind it), locks framing the face, and a ponytail with a bow.
+                // Hair that hugs the head (no big ball behind it, nothing beside the face), and a ponytail with a bow.
                 Part("HairBack", head, ProceduralShapes.Dome(), hairMat, new Vector3(0f, 0.03f, 0f), new Vector3(0.250f, 0.250f, 0.250f), new Vector3(-90f, 0f, 0f), false);
-                Part("HairLock", head, cube, hairMat, new Vector3(0.218f, -0.09f, 0.075f), new Vector3(0.05f, 0.22f, 0.10f), new Vector3(0f, 0f, -6f), false);
-                Part("HairLock", head, cube, hairMat, new Vector3(-0.218f, -0.09f, 0.075f), new Vector3(0.05f, 0.22f, 0.10f), new Vector3(0f, 0f, 6f), false);
                 Part("Ponytail", head, sphere, hairMat, new Vector3(0f, -0.115f, -0.30f), new Vector3(0.10f, 0.26f, 0.10f), new Vector3(-12f, 0f, 0f), false);
 
                 Part("BowLeft", head, sphere, accentMaterial, new Vector3(-0.04f, 0.035f, -0.262f), new Vector3(0.06f, 0.04f, 0.03f), new Vector3(0f, 0f, 20f), false);
