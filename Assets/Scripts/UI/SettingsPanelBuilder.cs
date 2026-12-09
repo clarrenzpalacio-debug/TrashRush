@@ -49,12 +49,21 @@ namespace TrashRush.UI
                 FormatMultiplier);
 
             AddQualityRow(container.transform, 5f);
-            AddFullscreenRow(container.transform, -60f);
-            AddHintsRow(container.transform, -125f);
-            AddMarkersRow(container.transform, -190f);
+
+            // Fullscreen only works in a built game (the Unity editor ignores it), so the row is only shown there.
+            float rowY = -60f;
+            if (!Application.isEditor)
+            {
+                AddFullscreenRow(container.transform, rowY);
+                rowY -= 65f;
+            }
+            AddHintsRow(container.transform, rowY);
+            rowY -= 65f;
+            AddMarkersRow(container.transform, rowY);
+            rowY -= 65f;
 
             Button reset = UITheme.MakeButton(container.transform, "ResetButton", "RESET SLIDERS", UITheme.GrayButton,
-                new Vector2(0f, -255f), new Vector2(280f, 46f), 20, delegate
+                new Vector2(0f, rowY), new Vector2(280f, 46f), 20, delegate
                 {
                     GameSettings.ResetSliders();
                     for (int i = 0; i < refreshers.Count; i++) refreshers[i]();
@@ -111,9 +120,10 @@ namespace TrashRush.UI
                 GameSettings.Fullscreen ? UITheme.GreenButton : UITheme.GrayButton,
                 new Vector2(ControlX, y), new Vector2(270f, 46f), 22, delegate
                 {
-                    GameSettings.Fullscreen = !GameSettings.Fullscreen;
-                    btn.GetComponentInChildren<Text>().text = GameSettings.Fullscreen ? "ON" : "OFF";
-                    ((Image)btn.targetGraphic).color = GameSettings.Fullscreen ? UITheme.GreenButton : UITheme.GrayButton;
+                    bool turnOn = !GameSettings.Fullscreen;
+                    GameSettings.Fullscreen = turnOn;
+                    btn.GetComponentInChildren<Text>().text = turnOn ? "ON" : "OFF";
+                    ((Image)btn.targetGraphic).color = turnOn ? UITheme.GreenButton : UITheme.GrayButton;
                 });
         }
 

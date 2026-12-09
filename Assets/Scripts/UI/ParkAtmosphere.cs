@@ -42,8 +42,7 @@ namespace TrashRush.UI
 
     /// <summary>
     /// Makes the park look better, from the outside (no scene or material files are edited):
-    ///  - hazy horizon: sky ground color and fog match, so the gray void behind the fence disappears
-    ///  - warmer sun, softer shadows, brighter ambient light
+    ///  - a sky look picked at random each game (see SkyPresets), with hazy horizon, fitting light and drifting clouds
     ///  - grass texture on the ground and many small grass tufts
     ///  - soft dark vignette on the screen edges
     ///  - shimmering pond
@@ -52,8 +51,6 @@ namespace TrashRush.UI
     public class ParkAtmosphere : MonoBehaviour
     {
         // ── Tuning ──────────────────────────────────────────────────────
-        private static readonly Color HazeColor = new Color(0.76f, 0.87f, 0.94f);
-        private const float FogDensity = 0.009f;
         private const float GroundTiling = 6f;      // how many times the grass texture repeats
         private const int TuftsPerLayer = 480;       // 3 layers => about 1440 tufts
         private const float TuftArea = 30f;          // tufts are placed within +/- this many meters
@@ -61,6 +58,7 @@ namespace TrashRush.UI
 
         private static Texture2D grassTexture;
 
+        private SkyPreset preset;
         private Material pondMaterial;
         private Color pondBaseColor;
 
@@ -69,8 +67,12 @@ namespace TrashRush.UI
             // Trash must be in its final place before grass is planted around it.
             TrashSpawnRandomizer.RunIfNeeded();
 
+            // A different sky every game: sunny, golden hour, soft morning or bright overcast.
+            preset = SkyPresets.Pick();
+
             ApplySkyAndFog();
             ApplyLights();
+            ParkClouds.Create(transform, preset);
             ApplyGround();
             BuildTufts();
             BuildVignette();
@@ -94,19 +96,21 @@ namespace TrashRush.UI
             if (skyShader != null)
             {
                 Material sky = new Material(skyShader);
-                sky.SetFloat("_SunSize", 0.05f);
+                sky.SetFloat("_SunSize", preset.SunSize);
                 sky.SetFloat("_SunSizeConvergence", 5f);
-                sky.SetFloat("_AtmosphereThickness", 1.1f);
-                sky.SetColor("_SkyTint", new Color(0.5f, 0.5f, 0.5f));
-                sky.SetColor("_GroundColor", new Color(0.68f, 0.80f, 0.84f)); // hazy, not gray-brown
-                sky.SetFloat("_Exposure", 1.25f);
+                sky.SetFloat("_AtmosphereThickness", preset.AtmosphereThickness);
+                sky.SetColor("_SkyTint", preset.SkyTint);
+                sky.SetColor("_GroundColor", preset.GroundColor); // hazy, not gray-brown
+                sky.SetFloat("_Exposure", preset.Exposure);
+                if (sky.HasProperty("_SunDisk")) sky.SetFloat("_SunDisk", preset.SunDisk ? 2f : 0f);
                 RenderSettings.skybox = sky;
             }
 
+            // The fog color matches the horizon, so the distance fades into the sky.
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = HazeColor;
-            RenderSettings.fogDensity = FogDensity;
+            RenderSettings.fogColor = preset.FogColor;
+            RenderSettings.fogDensity = preset.FogDensity;
 
             DynamicGI.UpdateEnvironment();
         }
@@ -117,25 +121,26 @@ namespace TrashRush.UI
             Light sun = FindLight("Sun_DirectionalLight");
             if (sun != null)
             {
-                sun.color = new Color(1f, 0.94f, 0.82f);
-                sun.intensity = 1.25f;
+                sun.transform.rotation = Quaternion.Euler(preset.SunEuler);
+                sun.color = preset.SunColor;
+                sun.intensity = preset.SunIntensity;
                 sun.shadows = LightShadows.Soft;
-                sun.shadowStrength = 0.78f;
+                sun.shadowStrength = preset.SunShadowStrength;
                 RenderSettings.sun = sun;
             }
 
             Light fill = FindLight("Fill_DirectionalLight");
             if (fill != null)
             {
-                fill.color = new Color(0.62f, 0.74f, 0.95f);
-                fill.intensity = 0.35f;
+                fill.color = preset.FillColor;
+                fill.intensity = preset.FillIntensity;
             }
 
             // Brighter shadows: ambient light from the sky, the horizon and the grass.
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.62f, 0.74f, 0.94f);
-            RenderSettings.ambientEquatorColor = new Color(0.66f, 0.74f, 0.62f);
-            RenderSettings.ambientGroundColor = new Color(0.32f, 0.36f, 0.24f);
+            RenderSettings.ambientSkyColor = preset.AmbientSky;
+            RenderSettings.ambientEquatorColor = preset.AmbientEquator;
+            RenderSettings.ambientGroundColor = preset.AmbientGround;
         }
 
         private static Light FindLight(string objectName)
